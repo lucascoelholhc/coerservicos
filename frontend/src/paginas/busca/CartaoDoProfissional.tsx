@@ -22,9 +22,15 @@ interface CartaoProps {
   servicoBuscado?: string;
 }
 
+/** Como o backend compara (f_sem_acento): sem acento e sem diferença de maiúsculas. */
+function semAcento(texto: string): string {
+  return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 /** A especialidade que o cartão mostra: a do serviço buscado, senão a primeira que o profissional escolheu. */
 function especialidadeDoCartao(especialidades: readonly string[], servicoBuscado?: string): string | undefined {
-  const buscada = especialidades.find((e) => servicoBuscado !== undefined && e.toLowerCase() === servicoBuscado.toLowerCase());
+  const alvo = servicoBuscado === undefined ? undefined : semAcento(servicoBuscado);
+  const buscada = especialidades.find((e) => alvo !== undefined && semAcento(e) === alvo);
   return buscada ?? especialidades[0];
 }
 

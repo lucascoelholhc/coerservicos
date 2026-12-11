@@ -87,8 +87,9 @@ describe('Busca', () => {
         itens: RESULTADO_DA_BUSCA.itens.slice(0, 1).map((item) => ({ ...item, especialidades: ['Reboco', 'Alvenaria'] })),
       }),
     );
-    abrir('/busca?servico=Alvenaria');
+    abrir('/busca?servico=ALVENÁRIA');
 
+    // como no backend: sem acento e sem diferença de maiúsculas
     expect(await screen.findByText('Especialista em Alvenaria')).toBeInTheDocument();
     expect(screen.getByText('(informado pelo profissional)')).toBeInTheDocument();
   });

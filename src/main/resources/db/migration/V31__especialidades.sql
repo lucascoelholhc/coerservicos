@@ -39,5 +39,6 @@ CREATE TABLE profissional_especialidade (
   CONSTRAINT fk_especialidade_servico_marcado FOREIGN KEY (profissional_id, servico_id)
     REFERENCES profissional_servico (profissional_id, servico_id) DEFERRABLE INITIALLY DEFERRED
 );
--- A busca ordena "especialista no serviço filtrado primeiro" por (servico_id, profissional_id).
-CREATE INDEX ix_especialidade_servico ON profissional_especialidade (servico_id, profissional_id);
+-- A FK composta usa o índice do UNIQUE e a busca lê pela PK (profissional_id, ordem); o servico_id sozinho
+-- ganha o seu para mexer no catálogo sem varrer a tabela.
+CREATE INDEX ix_especialidade_servico ON profissional_especialidade (servico_id);

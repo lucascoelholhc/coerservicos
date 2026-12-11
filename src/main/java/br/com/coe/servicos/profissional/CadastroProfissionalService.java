@@ -36,6 +36,7 @@ class CadastroProfissionalService {
 
     static final int IDADE_MINIMA = 18;
     static final String MENSAGEM_IDADE = "Para trabalhar na COE é preciso ter 18 anos ou mais.";
+    private static final java.util.regex.Pattern INVISIVEIS = java.util.regex.Pattern.compile("\\p{Cf}");
     private static final Set<Integer> FAIXAS_DE_EXPERIENCIA = Set.of(0, 1, 3, 5, 10, 20);
     private static final LocalDate NASCIMENTO_MINIMO = LocalDate.of(1900, 1, 2);
 
@@ -169,6 +170,7 @@ class CadastroProfissionalService {
         Set<UUID> marcados = p.servicos();
         List<Especialidade> novas = new ArrayList<>();
         Set<UUID> vistos = new HashSet<>();
+        StringBuilder juntas = new StringBuilder();
         for (int i = 0; i < pedido.itens().size(); i++) {
             PedidosDoCadastro.EspecialidadeEscolhida item = pedido.itens().get(i);
             UUID servico = catalogo.servicoAtivo(item.profissao(), item.servico(), permitidas)
@@ -180,16 +182,26 @@ class CadastroProfissionalService {
                 throw new RegraDeNegocioException(
                         "especialidade-repetida", "Cada serviço só pode aparecer uma vez nas especialidades.");
             }
-            String frase = item.frase() == null || item.frase().isBlank()
-                    ? null
-                    : item.frase().strip();
+            String frase = fraseLimpa(item.frase());
             if (frase != null) {
                 CensuraDeContato.exigirSemContato(frase, "itens[" + i + "].frase");
+                juntas.append(frase).append(' ');
             }
             novas.add(new Especialidade(servico, item.anos().shortValue(), frase));
         }
+        // um telefone dividido entre as frases (aparecem juntas no perfil) também é pego
+        CensuraDeContato.exigirSemContato(juntas.toString(), "itens");
         p.definirEspecialidades(novas);
         return salvarPerfil(p, "especialidades");
+    }
+
+    /** Sem espaços nas pontas nem caracteres invisíveis (formatação Unicode); vazia vira nula. */
+    private static String fraseLimpa(String frase) {
+        if (frase == null) {
+            return null;
+        }
+        String limpa = INVISIVEIS.matcher(frase).replaceAll("").strip();
+        return limpa.isEmpty() ? null : limpa;
     }
 
     @Transactional

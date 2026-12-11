@@ -141,6 +141,23 @@ class EspecialidadesTest extends IntegracaoTest {
     }
 
     @Test
+    @DisplayName("telefone dividido entre as frases é pego no texto juntado; frase só com invisíveis vira nula")
+    void fraseDivididaEInvisivel() throws Exception {
+        marcarServicos(doJardineiro(), "Corte de grama", "Paisagismo", "Plantio");
+
+        especialidades(
+                        doJardineiro(),
+                        item("jardineiro", "Corte de grama", 1, "47 9 9")
+                                + "," + item("jardineiro", "Paisagismo", 1, "123 4")
+                                + "," + item("jardineiro", "Plantio", 1, "5678"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.type").value("urn:coe:erro:texto-com-contato"));
+        especialidades(doJardineiro(), item("jardineiro", "Corte de grama", 1, "​​"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.especialidades[0].frase").doesNotExist());
+    }
+
+    @Test
     @DisplayName("tirar o serviço tira a especialidade dele")
     void tirarServico() throws Exception {
         marcarServicos(doJardineiro(), "Corte de grama", "Paisagismo");
