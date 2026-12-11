@@ -1,5 +1,7 @@
 import { useRef } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
+
+import { LimiteDeErro } from '../componentes/LimiteDeErro/LimiteDeErro';
 
 import { Cabecalho } from './Cabecalho';
 import { MenuInferior } from './MenuInferior';
@@ -11,6 +13,7 @@ import { Rodape } from './Rodape';
 export function Moldura() {
   const principal = useRef<HTMLElement>(null);
   useNavegacaoNaPagina(principal);
+  const { pathname } = useLocation();
   return (
     <div className={estilos.moldura}>
       <a className={estilos.pular} href="#conteudo">
@@ -18,7 +21,10 @@ export function Moldura() {
       </a>
       <Cabecalho />
       <main id="conteudo" ref={principal} tabIndex={-1} className={estilos.principal}>
-        <Outlet />
+        {/* FE-08: tela que quebra não deixa a página em branco; trocar de página limpa o erro */}
+        <LimiteDeErro chave={pathname}>
+          <Outlet />
+        </LimiteDeErro>
       </main>
       <Rodape />
       <MenuInferior />

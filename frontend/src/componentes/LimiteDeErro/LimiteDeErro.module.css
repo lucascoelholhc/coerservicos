@@ -1,0 +1,16 @@
+.limite {
+  display: grid;
+  gap: 14px;
+  padding-block: 32px 40px;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.link {
+  padding-block: 12px;
+}
