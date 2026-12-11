@@ -531,6 +531,12 @@ class BuscaPublicaTest extends IntegracaoTest {
             m.cidade = BALNEARIO_CAMBORIU;
             m.nome = "Zuleica Varredura" + m.n + " Sobrenomeoculto" + m.n;
         });
+        // com especialidade (decisão de 10/12): o campo novo também entra na varredura
+        jdbc.update(
+                "INSERT INTO profissional_especialidade (profissional_id, ordem, servico_id, anos, frase)"
+                        + " SELECT profissional_id, 0, servico_id, 7, 'Capricho em cada detalhe.'"
+                        + " FROM profissional_servico WHERE profissional_id = ? LIMIT 1",
+                p.profissional);
 
         String busca = corpo(get(BUSCA).param("cidade", String.valueOf(BALNEARIO_CAMBORIU)));
         String perfil = corpo(get(BUSCA + "/" + p.profissional));
@@ -557,7 +563,8 @@ class BuscaPublicaTest extends IntegracaoTest {
                     .doesNotContainIgnoringCase("documento")
                     .doesNotContainIgnoringCase("selfie");
         }
-        assertThat(perfil).contains("Zuleica S.");
+        assertThat(perfil).contains("Zuleica S.").contains("Capricho em cada detalhe.");
+        assertThat(busca).contains("\"especialidades\"");
     }
 
     @Test

@@ -21,6 +21,7 @@ export const RESULTADO_DA_BUSCA: ResultadoDaBusca = {
       proximoDiaLivre: '2026-10-24',
       seloNr10: false,
       novoNaCoe: true,
+      especialidades: ['Alvenaria'],
     },
     {
       id: '00000000-0000-0000-0000-0000000d0006',
@@ -35,6 +36,7 @@ export const RESULTADO_DA_BUSCA: ResultadoDaBusca = {
       proximoDiaLivre: null,
       seloNr10: true,
       novoNaCoe: true,
+      especialidades: [],
     },
   ],
   temMais: false,
@@ -51,6 +53,7 @@ export const PERFIL_DE_EXEMPLO: PerfilPublico = {
     { profissao: 'pedreiro', nome: 'Contrapiso' },
     { profissao: 'pintor', nome: 'Pintura interna' },
   ],
+  especialidades: [{ servico: 'Alvenaria', anos: 15, frase: 'Muro e parede no prumo.' }],
   experienciaAnos: 20,
   ferramentas: 'sim',
   horario: '7h às 17h',

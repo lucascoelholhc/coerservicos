@@ -80,6 +80,19 @@ describe('Busca', () => {
     await semViolacoes(container);
   });
 
+  it('card mostra a especialidade como informada pelo profissional; com filtro de serviço, a do serviço buscado', async () => {
+    simular(() =>
+      json({
+        ...RESULTADO_DA_BUSCA,
+        itens: RESULTADO_DA_BUSCA.itens.slice(0, 1).map((item) => ({ ...item, especialidades: ['Reboco', 'Alvenaria'] })),
+      }),
+    );
+    abrir('/busca?servico=Alvenaria');
+
+    expect(await screen.findByText('Especialista em Alvenaria')).toBeInTheDocument();
+    expect(screen.getByText('(informado pelo profissional)')).toBeInTheDocument();
+  });
+
   it('o nome leva ao perfil público', async () => {
     simular();
     abrir();

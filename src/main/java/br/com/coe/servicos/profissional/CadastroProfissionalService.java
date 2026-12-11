@@ -158,6 +158,40 @@ class CadastroProfissionalService {
         return salvarPerfil(p, "servicos");
     }
 
+    /**
+     * Decisão de 10/12: até 3 especialidades, só entre os serviços marcados, sem repetir, com frase sem contato. No
+     * rascunho e no perfil aprovado (muda na hora, auditado sem o texto).
+     */
+    @Transactional
+    CadastroResposta especialidades(PedidosDoCadastro.Especialidades pedido) {
+        Profissional p = perfilEditavel();
+        Set<UUID> permitidas = profissoesDe(p);
+        Set<UUID> marcados = p.servicos();
+        List<Especialidade> novas = new ArrayList<>();
+        Set<UUID> vistos = new HashSet<>();
+        for (int i = 0; i < pedido.itens().size(); i++) {
+            PedidosDoCadastro.EspecialidadeEscolhida item = pedido.itens().get(i);
+            UUID servico = catalogo.servicoAtivo(item.profissao(), item.servico(), permitidas)
+                    .map(CatalogoDoCadastro.Servico::id)
+                    .filter(marcados::contains)
+                    .orElseThrow(() -> new RegraDeNegocioException(
+                            "especialidade-invalida", "Escolha a especialidade entre os serviços que você marcou."));
+            if (!vistos.add(servico)) {
+                throw new RegraDeNegocioException(
+                        "especialidade-repetida", "Cada serviço só pode aparecer uma vez nas especialidades.");
+            }
+            String frase = item.frase() == null || item.frase().isBlank()
+                    ? null
+                    : item.frase().strip();
+            if (frase != null) {
+                CensuraDeContato.exigirSemContato(frase, "itens[" + i + "].frase");
+            }
+            novas.add(new Especialidade(servico, item.anos().shortValue(), frase));
+        }
+        p.definirEspecialidades(novas);
+        return salvarPerfil(p, "especialidades");
+    }
+
     @Transactional
     CadastroResposta experiencia(PedidosDoCadastro.Experiencia pedido) {
         if (!FAIXAS_DE_EXPERIENCIA.contains(pedido.anos())) {

@@ -58,6 +58,11 @@ class BuscaDeProfissionais {
             LocalDate inicio,
             LocalDate fim) {}
 
+    /** Decisão de 10/12: os serviços em que o profissional se diz especialista, na ordem que ele escolheu. */
+    private static final String ESPECIALIDADES = """
+            ARRAY(SELECT s.nome FROM profissional_especialidade pe JOIN servico s ON s.id = pe.servico_id
+                   WHERE pe.profissional_id = p.id AND s.ativo ORDER BY pe.ordem)""";
+
     record Linha(
             UUID id,
             String nome,
@@ -71,7 +76,8 @@ class BuscaDeProfissionais {
             LocalDate proximoLivre,
             boolean selo,
             int totalAvaliacoes,
-            BigDecimal notaMedia) {}
+            BigDecimal notaMedia,
+            List<String> especialidades) {}
 
     record Dados(
             UUID id,
@@ -140,6 +146,8 @@ class BuscaDeProfissionais {
                         + " p.nr10_status = 'verificado' AS selo, p.total_avaliacoes, p.nota_media, ")
                 .append(OUTRAS_PROFISSOES)
                 .append(" AS outras, ")
+                .append(ESPECIALIDADES)
+                .append(" AS especialidades, ")
                 .append(PROXIMO_LIVRE)
                 .append(" AS proximo_livre, ");
         if (filtro.cidade() != null) {
@@ -194,7 +202,14 @@ class BuscaDeProfissionais {
             sql.append(" AND ").append(livre("p.id", "CAST(:dia AS date)"));
             parametros.addValue("dia", filtro.dia());
         }
-        sql.append(" ORDER BY ").append(filtro.ordem().sql).append(" LIMIT :limite OFFSET :deslocamento");
+        sql.append(" ORDER BY ");
+        if (filtro.servico() != null) {
+            // decisão de 10/12: filtrando por um serviço, quem se diz especialista nele vem primeiro
+            sql.append("EXISTS (SELECT 1 FROM profissional_especialidade pe JOIN servico se ON se.id = pe.servico_id"
+                    + " WHERE pe.profissional_id = p.id AND se.ativo"
+                    + " AND lower(f_sem_acento(se.nome)) = lower(f_sem_acento(:servico))) DESC, ");
+        }
+        sql.append(filtro.ordem().sql).append(" LIMIT :limite OFFSET :deslocamento");
         return jdbc.query(
                 sql.toString(),
                 parametros,
@@ -211,7 +226,21 @@ class BuscaDeProfissionais {
                         linha.getObject("proximo_livre", LocalDate.class),
                         linha.getBoolean("selo"),
                         linha.getInt("total_avaliacoes"),
-                        linha.getBigDecimal("nota_media")));
+                        linha.getBigDecimal("nota_media"),
+                        textos(linha.getArray("especialidades"))));
+    }
+
+    /** Especialidades do perfil público (decisão de 10/12): serviço, anos e frase, na ordem escolhida. */
+    List<BuscaResposta.Especialidade> especialidades(UUID id) {
+        return jdbc.query(
+                """
+                SELECT s.nome, pe.anos, pe.frase
+                  FROM profissional_especialidade pe JOIN servico s ON s.id = pe.servico_id AND s.ativo
+                 WHERE pe.profissional_id = :id
+                 ORDER BY pe.ordem""",
+                new MapSqlParameterSource("id", id),
+                (linha, n) -> new BuscaResposta.Especialidade(
+                        linha.getString("nome"), linha.getInt("anos"), linha.getString("frase")));
     }
 
     /**

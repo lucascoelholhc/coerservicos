@@ -81,6 +81,25 @@ describe('Perfil público', () => {
     await semViolacoes(container);
   });
 
+  it('especialidades informadas pelo profissional, com anos, frase e quantas fotos daquele serviço', async () => {
+    simular();
+    abrir();
+
+    const secao = (await screen.findByRole('heading', { name: 'Especialidades' })).parentElement;
+    expect(secao).toHaveTextContent('Informado pelo profissional');
+    expect(secao).toHaveTextContent('Alvenaria · 15 anos');
+    expect(secao).toHaveTextContent('Muro e parede no prumo.');
+    expect(secao).toHaveTextContent('1 foto em Trabalhos feitos');
+  });
+
+  it('sem especialidades: a seção não aparece', async () => {
+    simular(comPerfil({ especialidades: [] }));
+    abrir();
+
+    await screen.findByRole('heading', { level: 1, name: 'Valdir S.' });
+    expect(screen.queryByRole('heading', { name: 'Especialidades' })).not.toBeInTheDocument();
+  });
+
   it('foto do trabalho pela URL assinada do bucket, com a legenda', async () => {
     simular();
     abrir();

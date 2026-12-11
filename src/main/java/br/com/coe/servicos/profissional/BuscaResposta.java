@@ -36,9 +36,13 @@ final class BuscaResposta {
             boolean seloNr10,
             BigDecimal nota,
             int totalAvaliacoes,
-            boolean novoNaCoe) {}
+            boolean novoNaCoe,
+            List<String> especialidades) {}
 
     record Servico(String profissao, String nome) {}
+
+    /** Decisão de 10/12: informado pelo profissional, nunca selo verificado (a tela diz isso). */
+    record Especialidade(String servico, int anos, String frase) {}
 
     /** Foto do portfólio com URL assinada curta (o bucket é privado). */
     record Foto(UUID id, String servico, String legenda, String url, Instant expiraEm) {}
@@ -55,6 +59,7 @@ final class BuscaResposta {
             String profissao,
             List<String> outrasProfissoes,
             List<Servico> servicos,
+            List<Especialidade> especialidades,
             int experienciaAnos,
             String ferramentas,
             String horario,

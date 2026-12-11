@@ -149,6 +149,31 @@ export function PerfilPublico() {
             <p className={estilos.sobre}>{dados.sobre}</p>
           </section>
 
+          {dados.especialidades.length > 0 && (
+            <section className={estilos.secao} aria-labelledby="perfil-especialidades">
+              <h2 id="perfil-especialidades">Especialidades</h2>
+              <p className={estilos.apoio}>Informado pelo profissional.</p>
+              <ul className={estilos.especialidades}>
+                {dados.especialidades.map((especialidade) => {
+                  const fotos = dados.fotos.filter((foto) => foto.servico === especialidade.servico).length;
+                  return (
+                    <li key={especialidade.servico}>
+                      <strong>
+                        {especialidade.servico} · {especialidade.anos} {especialidade.anos === 1 ? 'ano' : 'anos'}
+                      </strong>
+                      {especialidade.frase && <span>{especialidade.frase}</span>}
+                      {fotos > 0 && (
+                        <span className={estilos.apoio}>
+                          {fotos} {fotos === 1 ? 'foto' : 'fotos'} em Trabalhos feitos
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
           <section className={estilos.secao} aria-labelledby="perfil-servicos">
             <h2 id="perfil-servicos">O que faz</h2>
             <ul className={estilos.servicos}>

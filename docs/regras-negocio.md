@@ -28,6 +28,7 @@ A COE é um marketplace de serviços por diária: o cliente paga antes, o dinhei
 | Pedidos esperando pagamento | No máximo 5 abertos por cliente (parâmetro `PEDIDOS_ABERTOS_MAXIMO`) (10/12) | RN32a |
 | Idade do cliente | Declara ter 18 anos ou mais no cadastro, junto do aceite dos termos (10/12) | RN58a |
 | Guarda de registros | Códigos SMS e links de e-mail: 15 dias; IP dos registros de acesso: 6 meses (Marco Civil, art. 15) (10/12) | RNF16a |
+| Especialidades | Até 3 entre os serviços marcados, com anos e frase curta; primeiro na busca do serviço; "informado pelo profissional" (10/12) | RN15c, RN21 |
 | Termos e privacidade | Texto final 1.0 em `docs/legal` (fonte única), versão `1.0-2026-12-11` na configuração (10/12) | RNF18 |
 | Meia diária | Até 4 horas, com o preço que o profissional define; conta como um dia na LC 150 (11/11) | PA10, RN26 |
 | Profissional suspenso | Diárias futuras pagas e não iniciadas: reembolso integral automático; as outras seguem o fluxo (11/11) | RN44f |
@@ -94,6 +95,7 @@ São 61 regras em 11 grupos. Toda regra que mexe com dinheiro, status ou contato
 - **RN14** Eletricista com NR-10 aprovado recebe o selo "NR-10 conferido" no perfil.
 - **RN15** A chave Pix precisa estar no nome e CPF do profissional e é conferida antes do primeiro repasse. **(11/11)** O admin marca a chave como conferida (auditado); sem isso nenhum repasse sai. Trocar a chave desfaz a conferência.
 - **RN15a (11/11)** Depois de aprovado, o profissional muda **na hora** valor da diária e da meia, dias, cidades, serviços e "Sobre" (com a censura de contato), tudo auditado; contrato já fechado não muda. **Documento ou foto nova volta para análise**: só o item novo fica pendente até o admin conferir (o perfil continua na busca com o que já foi aprovado; detalhe em "Decisões que tomei sozinho" no plano).
+- **RN15c (10/12) Especialidades:** o profissional escolhe **até 3 especialidades** entre os serviços que marcou, cada uma com **anos de experiência** (0 a 60) e uma **frase curta** opcional (até 120 caracteres, com a censura de contato). Vale no cadastro (etapa Experiência) e no perfil aprovado (muda na hora, auditado sem o texto, como a RN15a). Tirar o serviço tira a especialidade. As fotos da especialidade são as do portfólio ligadas àquele serviço. É **informação do próprio profissional**, nunca selo verificado (a tela diz "informado pelo profissional").
 - **RN15b (11/11)** O CPF é único **também no rascunho** (confirma o que já está implementado): CPF de outro cadastro recebe a mesma mensagem neutra, com auditoria e sem revelar o CPF.
 - **RN16** Documentos e selfie nunca aparecem no perfil público.
 
@@ -106,7 +108,7 @@ São 61 regras em 11 grupos. Toda regra que mexe com dinheiro, status ou contato
 ### 4. Busca e perfil público
 
 - **RN20** Só aparecem profissionais com status ativo (não pausados nem suspensos).
-- **RN21** A ordenação padrão é "quem está livre antes"; empate por mais experiência. "Melhor avaliação" só aparece quando houver avaliações.
+- **RN21** A ordenação padrão é "quem está livre antes"; empate por mais experiência. "Melhor avaliação" só aparece quando houver avaliações. **(10/12)** Filtrando por um serviço, quem se diz especialista nele vem **primeiro**, e depois vale a ordem escolhida; o cartão mostra "Especialista em <serviço> (informado pelo profissional)".
 - **RN22** O perfil público mostra valor, experiência, horário, ferramentas, serviços, cidades, fotos, calendário e avaliações; telefone e WhatsApp ficam mascarados.
 - **RN23** Sem avaliações, o perfil mostra "Novo na COE". Nunca se exibe nota inventada.
 

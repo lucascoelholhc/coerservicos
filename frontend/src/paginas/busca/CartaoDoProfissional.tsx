@@ -18,6 +18,14 @@ interface CartaoProps {
   hoje: string;
   /** A busca de onde veio (o perfil volta para ela). */
   busca: string;
+  /** Serviço do filtro: se for uma especialidade, é ela que aparece no cartão. */
+  servicoBuscado?: string;
+}
+
+/** A especialidade que o cartão mostra: a do serviço buscado, senão a primeira que o profissional escolheu. */
+function especialidadeDoCartao(especialidades: readonly string[], servicoBuscado?: string): string | undefined {
+  const buscada = especialidades.find((e) => servicoBuscado !== undefined && e.toLowerCase() === servicoBuscado.toLowerCase());
+  return buscada ?? especialidades[0];
 }
 
 function textoDoLugar(profissional: ProfissionalNaBusca, cidadeBuscada?: string): string {
@@ -30,7 +38,8 @@ function textoDoLugar(profissional: ProfissionalNaBusca, cidadeBuscada?: string)
 }
 
 /** Cartão da lista (protótipo: proCard). O link do nome cobre o cartão inteiro. */
-export function CartaoDoProfissional({ profissional, nomeDaProfissao, cidadeBuscada, hoje, busca }: CartaoProps) {
+export function CartaoDoProfissional({ profissional, nomeDaProfissao, cidadeBuscada, hoje, busca, servicoBuscado }: CartaoProps) {
+  const especialidade = especialidadeDoCartao(profissional.especialidades, servicoBuscado);
   const trabalho = textoDasProfissoes([profissional.profissao, ...profissional.outrasProfissoes], nomeDaProfissao);
   return (
     <article className={estilos.cartao}>
@@ -53,6 +62,11 @@ export function CartaoDoProfissional({ profissional, nomeDaProfissao, cidadeBusc
         <p className={estilos.apoio}>
           {trabalho}, {textoDaExperiencia(profissional.experienciaAnos)} de experiência
         </p>
+        {especialidade !== undefined && (
+          <p className={estilos.especialidade}>
+            <strong>Especialista em {especialidade}</strong> <span className={estilos.apoio}>(informado pelo profissional)</span>
+          </p>
+        )}
         <p className={estilos.meta}>
           <SeloDocumento />
           {profissional.seloNr10 && <SeloNr10 />}

@@ -43,6 +43,15 @@ final class PedidosDoCadastro {
     /** Etapa 4: serviços das profissões escolhidas. */
     record Servicos(@NotEmpty @Size(max = 40) List<@NotNull @Valid ServicoEscolhido> servicos) {}
 
+    /** Decisão de 10/12: até 3 especialidades entre os serviços marcados (lista vazia tira todas). */
+    record Especialidades(@NotNull @Size(max = 3) List<@NotNull @Valid EspecialidadeEscolhida> itens) {}
+
+    record EspecialidadeEscolhida(
+            @NotBlank @Size(max = 30) String profissao,
+            @NotBlank @Size(max = 80) String servico,
+            @NotNull @Min(0) @Max(60) Integer anos,
+            @Size(max = 120) String frase) {}
+
     /** Etapa 5: anos (início da faixa: 0, 1, 3, 5, 10 ou 20), ferramentas e MEI (se souber). */
     record Experiencia(
             @NotNull Integer anos,

@@ -24,6 +24,7 @@ record CadastroResposta(
         LocalDate dataNascimento,
         List<DocumentoResposta> documentos,
         List<ServicoResposta> servicos,
+        List<EspecialidadeResposta> especialidades,
         Short experienciaAnos,
         String ferramentas,
         boolean mei,
@@ -44,6 +45,8 @@ record CadastroResposta(
     record DocumentoResposta(UUID id, String tipo, String status) {}
 
     record ServicoResposta(String profissao, String nome) {}
+
+    record EspecialidadeResposta(String profissao, String servico, short anos, String frase) {}
 
     record FotoResposta(UUID id, String servico, String legenda) {}
 

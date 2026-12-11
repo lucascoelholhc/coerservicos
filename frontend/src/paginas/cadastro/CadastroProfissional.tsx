@@ -65,6 +65,7 @@ function rascunhoNovo(nome: string): CadastroDoProfissional {
     dataNascimento: null,
     documentos: [],
     servicos: [],
+    especialidades: [],
     experienciaAnos: null,
     ferramentas: null,
     mei: false,

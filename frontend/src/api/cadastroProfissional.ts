@@ -20,6 +20,7 @@ export interface CorposDasEtapas {
   trabalho: { profissao: string; outras: string[] };
   dados: { cpf: string; dataNascimento: string };
   servicos: { servicos: { profissao: string; nome: string }[] };
+  especialidades: { itens: { profissao: string; servico: string; anos: number; frase: string | null }[] };
   experiencia: { anos: number; ferramentas: Ferramentas; mei: boolean | null };
   valor: { valorDiaria: string; valorMeiaDiaria: string | null; horario: string };
   onde: { cidade: number; raioKm: number; outrasCidades: number[] };

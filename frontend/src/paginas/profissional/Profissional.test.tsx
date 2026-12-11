@@ -271,6 +271,7 @@ describe('Área do profissional (FE-06)', () => {
       `/profissionais/${AGENDA.perfilId}`,
     );
     expect(screen.getByText('Quanto cobro por dia')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Minhas especialidades' })).toBeInTheDocument();
     await semViolacoes(container);
   });
 });

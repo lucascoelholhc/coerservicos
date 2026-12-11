@@ -127,6 +127,8 @@ export interface CadastroDoProfissional {
   dataNascimento: string | null;
   documentos: DocumentoDoCadastro[];
   servicos: ServicoDoCadastro[];
+  /** Decisão de 10/12: até 3, entre os serviços marcados (informado pelo profissional). */
+  especialidades: EspecialidadeDoCadastro[];
   experienciaAnos: number | null;
   ferramentas: Ferramentas | null;
   mei: boolean;
@@ -144,6 +146,14 @@ export interface CadastroDoProfissional {
   chavePix: string | null;
   /** O que a equipe pediu para corrigir (só com status correcao_pedida). */
   motivoCorrecao: string | null;
+}
+
+/** Especialidade do cadastro: serviço marcado, anos nele e frase curta (já censurada pela API). */
+export interface EspecialidadeDoCadastro {
+  profissao: string;
+  servico: string;
+  anos: number;
+  frase: string | null;
 }
 
 /** URL assinada e curta de um arquivo do próprio cadastro. */
@@ -219,6 +229,8 @@ export interface ProfissionalNaBusca {
   proximoDiaLivre: string | null;
   seloNr10: boolean;
   novoNaCoe: boolean;
+  /** Serviços em que se diz especialista (informado pelo profissional, nunca selo verificado). */
+  especialidades: string[];
 }
 
 /** GET /api/publico/profissionais (BuscaResposta.Busca): 20 por página. */
@@ -243,6 +255,8 @@ export interface PerfilPublico {
   profissao: string;
   outrasProfissoes: string[];
   servicos: { profissao: string; nome: string }[];
+  /** Informado pelo profissional (decisão de 10/12), na ordem que ele escolheu. */
+  especialidades: { servico: string; anos: number; frase: string | null }[];
   experienciaAnos: number;
   /** "sim", "parte" ou "nao" (como no cadastro). */
   ferramentas: string;

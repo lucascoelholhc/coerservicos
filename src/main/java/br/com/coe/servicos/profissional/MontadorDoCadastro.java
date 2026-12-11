@@ -129,6 +129,11 @@ class MontadorDoCadastro {
                         .map(s -> new CadastroResposta.ServicoResposta(s.profissao(), s.nome()))
                         .sorted(Comparator.comparing(CadastroResposta.ServicoResposta::nome))
                         .toList(),
+                p.especialidades().stream()
+                        .flatMap(e -> catalogo.servico(e.servicoId()).stream()
+                                .map(s -> new CadastroResposta.EspecialidadeResposta(
+                                        s.profissao(), s.nome(), e.anos(), e.frase())))
+                        .toList(),
                 p.experienciaAnos(),
                 p.ferramentas(),
                 p.mei(),

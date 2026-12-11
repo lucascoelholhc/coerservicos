@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { buscarAgenda } from '../../api/areaDoProfissional';
 import { buscarCadastro } from '../../api/cadastroProfissional';
 import { buscarCatalogo } from '../../api/catalogo';
@@ -8,6 +10,7 @@ import { Botao } from '../../componentes/Botao/Botao';
 import { FalhaAoCarregar } from '../../componentes/FalhaAoCarregar/FalhaAoCarregar';
 import { Nota } from '../../componentes/Nota/Nota';
 import { useTitulo } from '../../layout/titulo';
+import { EditorDeEspecialidades } from '../cadastro/EditorDeEspecialidades';
 import { resumo } from '../cadastro/resumo';
 import estilos from './Profissional.module.css';
 
@@ -58,7 +61,8 @@ export function MeuPerfil() {
 }
 
 function Conteudo({ dados }: { dados: DadosDoPerfil }) {
-  const linhas = dados.cadastro ? resumo(dados.cadastro, dados.catalogo) : null;
+  const [cadastro, setCadastro] = useState(dados.cadastro);
+  const linhas = cadastro ? resumo(cadastro, dados.catalogo) : null;
   return (
     <>
       <div className={estilos.acoes}>
@@ -80,6 +84,12 @@ function Conteudo({ dados }: { dados: DadosDoPerfil }) {
               </div>
             ))}
           </dl>
+        </section>
+      )}
+      {cadastro && (
+        <section className={estilos.cartao} aria-labelledby="titulo-especialidades">
+          <h2 id="titulo-especialidades">Minhas especialidades</h2>
+          <EditorDeEspecialidades cadastro={cadastro} aoSalvar={setCadastro} />
         </section>
       )}
       <Nota tipo="info">

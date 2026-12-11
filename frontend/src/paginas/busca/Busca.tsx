@@ -187,6 +187,7 @@ export function Busca() {
                   cidadeBuscada={cidade?.nome}
                   hoje={hoje}
                   busca={consulta}
+                  servicoBuscado={filtros.servico || undefined}
                 />
               )}
             />

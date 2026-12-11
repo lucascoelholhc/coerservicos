@@ -26,6 +26,7 @@ export const CADASTRO_VAZIO: CadastroDoProfissional = {
   dataNascimento: null,
   documentos: [],
   servicos: [],
+  especialidades: [],
   experienciaAnos: null,
   ferramentas: null,
   mei: false,

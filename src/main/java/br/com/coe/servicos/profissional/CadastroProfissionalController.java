@@ -67,6 +67,13 @@ class CadastroProfissionalController {
         return cadastro.servicos(pedido);
     }
 
+    @PutMapping("/especialidades")
+    @PreAuthorize("isAuthenticated()")
+    @LimitadoPorUsuario("cadastro-usuario")
+    CadastroResposta especialidades(@Valid @RequestBody PedidosDoCadastro.Especialidades pedido) {
+        return cadastro.especialidades(pedido);
+    }
+
     @PutMapping("/experiencia")
     @PreAuthorize("isAuthenticated()")
     @LimitadoPorUsuario("cadastro-usuario")

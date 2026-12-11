@@ -15,6 +15,7 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
@@ -78,6 +79,12 @@ class Profissional implements Persistable<UUID> {
     @CollectionTable(name = "profissional_servico", joinColumns = @JoinColumn(name = "profissional_id"))
     @Column(name = "servico_id")
     private Set<UUID> servicos = new HashSet<>();
+
+    /** Decisão de 10/12: até 3 especialidades, sempre entre os serviços marcados (V31), na ordem escolhida. */
+    @ElementCollection
+    @CollectionTable(name = "profissional_especialidade", joinColumns = @JoinColumn(name = "profissional_id"))
+    @OrderColumn(name = "ordem")
+    private List<Especialidade> especialidades = new ArrayList<>();
 
     @Column(name = "experiencia_anos")
     private Short experienciaAnos;
@@ -207,8 +214,19 @@ class Profissional implements Persistable<UUID> {
         return cpf == null || Arrays.equals(cpfHash, hmac.de(cpf));
     }
 
+    /** Tirar um serviço tira também a especialidade dele (o banco exige o serviço marcado). */
     void definirServicos(Set<UUID> servicos) {
         trocar(this.servicos, servicos);
+        especialidades.removeIf(e -> !servicos.contains(e.servicoId()));
+    }
+
+    void definirEspecialidades(List<Especialidade> novas) {
+        especialidades.clear();
+        especialidades.addAll(novas);
+    }
+
+    List<Especialidade> especialidades() {
+        return List.copyOf(especialidades);
     }
 
     void definirExperiencia(short anos, String ferramentas, boolean mei) {

@@ -12,6 +12,7 @@ import { Opcoes } from '../../../componentes/Opcoes/Opcoes';
 import { centavosDoTexto, formatarReais, previaDaDiaria, textoDosCentavos } from '../../../formatacao/dinheiro';
 import estilos from '../Cadastro.module.css';
 import { EXPERIENCIA, FERRAMENTAS, HORARIO_PADRAO, HORARIOS } from '../conteudo';
+import { EditorDeEspecialidades } from '../EditorDeEspecialidades';
 import { QuadroDaEtapa } from '../QuadroDaEtapa';
 import { umaSo, useSalvarEtapa, type PropsDaEtapa } from './comum';
 
@@ -166,7 +167,7 @@ export function EtapaServicos({ numero, cadastro, catalogo, aoSalvar, aoVoltar, 
 const CAMPOS_DA_EXPERIENCIA = { 'experiencia-invalida': 'anos' };
 
 /** Etapa 5: há quanto tempo trabalha, ferramentas e MEI (se souber). */
-export function EtapaExperiencia({ numero, cadastro, aoSalvar, aoVoltar }: PropsDaEtapa) {
+export function EtapaExperiencia({ numero, cadastro, aoSalvar, aoAtualizar, aoVoltar }: PropsDaEtapa) {
   const [anos, setAnos] = useState(cadastro.experienciaAnos === null ? '' : String(cadastro.experienciaAnos));
   const [ferramentas, setFerramentas] = useState<string>(cadastro.ferramentas ?? '');
   const [mei, setMei] = useState(cadastro.mei ? 'sim' : cadastro.etapas.experiencia ? 'nao' : '');
@@ -230,6 +231,7 @@ export function EtapaExperiencia({ numero, cadastro, aoSalvar, aoVoltar }: Props
         selecionadas={mei === '' ? [] : [mei]}
         aoMudar={umaSo(setMei)}
       />
+      <EditorDeEspecialidades cadastro={cadastro} aoSalvar={aoAtualizar} />
     </QuadroDaEtapa>
   );
 }

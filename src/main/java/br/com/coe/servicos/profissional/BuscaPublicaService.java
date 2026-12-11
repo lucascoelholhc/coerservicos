@@ -125,7 +125,8 @@ class BuscaPublicaService {
                         linha.selo(),
                         linha.totalAvaliacoes() == 0 ? null : linha.notaMedia(),
                         linha.totalAvaliacoes(),
-                        linha.totalAvaliacoes() == 0 || linha.notaMedia() == null))
+                        linha.totalAvaliacoes() == 0 || linha.notaMedia() == null,
+                        linha.especialidades()))
                 .toList();
         boolean temMais = itens.size() > POR_PAGINA;
         return new BuscaResposta.Busca(temMais ? itens.subList(0, POR_PAGINA) : itens, temMais);
@@ -152,6 +153,7 @@ class BuscaPublicaService {
                 dados.profissao(),
                 dados.outras(),
                 consultas.servicos(id),
+                consultas.especialidades(id),
                 dados.experienciaAnos(),
                 dados.ferramentas(),
                 dados.horario(),
