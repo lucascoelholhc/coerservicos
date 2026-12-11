@@ -1,0 +1,40 @@
+.pagina {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  padding-block: 24px 40px;
+}
+
+.cartao {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.apoio {
+  color: var(--tinta-2);
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fotos img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

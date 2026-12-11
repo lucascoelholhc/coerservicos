@@ -19,6 +19,7 @@ import { useTitulo } from '../../layout/titulo';
 import { umaSo } from '../cadastro/etapas/comum';
 import { useEnvioUnico } from '../conta/useEnvioUnico';
 import estilos from './Contratos.module.css';
+import { AvaliarContrato } from './AvaliarContrato';
 import { DiaDoContrato } from './DiaDoContrato';
 import { MATERIAL, SITUACAO_DO_CONTRATO } from './textos';
 
@@ -85,6 +86,8 @@ function Detalhe({ inicial }: { inicial: Contrato }) {
       <ContatoLiberado contrato={contrato} anunciar={acabouDePagar} />
 
       <Valores contrato={contrato} />
+
+      <AvaliarContrato contratoId={contrato.id} quem={primeiro ?? 'o profissional'} />
 
       <section className={estilos.bloco} aria-labelledby="titulo-dias">
         <h2 id="titulo-dias">Diárias</h2>

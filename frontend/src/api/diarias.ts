@@ -35,3 +35,8 @@ export function fotosDoDia(id: string, sinal?: AbortSignal): Promise<FotosDoDia>
 export function aprovarDia(id: string): Promise<DiariaExecutada> {
   return chamar<DiariaExecutada>(`${BASE}/${encodeURIComponent(id)}/aprovar`, { metodo: 'POST' });
 }
+
+/** O cliente cancela uma diária paga no prazo (24 h antes, ou nos 7 dias do arrependimento); a API decide. */
+export function cancelarDia(id: string): Promise<DiariaExecutada> {
+  return chamar<DiariaExecutada>(`${BASE}/${encodeURIComponent(id)}/cancelar`, { metodo: 'POST' });
+}

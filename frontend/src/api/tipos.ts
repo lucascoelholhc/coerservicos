@@ -294,6 +294,55 @@ export interface DiaDoContrato {
   valor: string;
   /** Quando o dia aguardando é liberado sozinho; nulo fora de "aguardando". */
   autoLiberaEm: string | null;
+  /** A reclamação mais recente deste dia (cliente e profissional do contrato a veem). */
+  disputaId?: string;
+  /** Só para o cliente, com a diária paga e ainda no prazo (24 h antes, ou o arrependimento de 7 dias). */
+  cancelavelAte?: string;
+}
+
+/** Motivos da reclamação (DOM-09), iguais aos da API. */
+export type MotivoDaReclamacao = 'nao_compareceu' | 'servico_incompleto' | 'qualidade' | 'dano' | 'outro';
+
+export type SituacaoDaReclamacao = 'aberta' | 'em_analise' | 'favor_profissional' | 'favor_cliente' | 'cancelada';
+
+/** Foto da reclamação por URL assinada curta (bucket privado). */
+export interface FotoDaReclamacao {
+  id: string;
+  url: string;
+  expiraEm: string;
+  doCliente: boolean;
+}
+
+/** GET /api/disputas/{id} (DisputaDtos.Disputa). */
+export interface Reclamacao {
+  id: string;
+  diariaId: string;
+  contratoId: string;
+  data: string;
+  motivo: MotivoDaReclamacao;
+  descricao: string;
+  status: SituacaoDaReclamacao;
+  respostaProfissional: string | null;
+  respondidaEm: string | null;
+  prazoDecisaoEm: string;
+  favor: 'cliente' | 'profissional' | null;
+  justificativa: string | null;
+  decididaEm: string | null;
+  demaisDiarias: 'manter' | 'cancelar' | null;
+  podeEscolherDemais: boolean;
+  valorDoDia: string;
+  cliente: string;
+  profissional: string;
+  criadoEm: string;
+  /** Quem está vendo é o cliente da diária (senão, o profissional). */
+  souCliente: boolean;
+  fotos: FotoDaReclamacao[];
+}
+
+/** Avaliação de um contrato (DOM-10): a minha, se já fiz, e se ainda posso avaliar. */
+export interface SituacaoDaAvaliacao {
+  podeAvaliar: boolean;
+  minha: { id: string; contratoId: string; nota: number; comentario: string | null; criadoEm: string } | null;
 }
 
 export interface Contrato {

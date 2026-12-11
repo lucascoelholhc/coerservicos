@@ -3,6 +3,7 @@ package br.com.coe.servicos.disputa;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -14,7 +15,13 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.coe.servicos.compartilhado.armazenamento.Armazenamento;
+import br.com.coe.servicos.compartilhado.armazenamento.ArquivoValidado;
+import br.com.coe.servicos.compartilhado.armazenamento.Categoria;
+import br.com.coe.servicos.compartilhado.armazenamento.PropriedadesDoArmazenamento;
+import br.com.coe.servicos.compartilhado.armazenamento.ValidadorDeImagem;
 import br.com.coe.servicos.compartilhado.auditoria.RegistroDeAuditoria;
 import br.com.coe.servicos.compartilhado.dinheiro.CalculadoraDiaria;
 import br.com.coe.servicos.compartilhado.dinheiro.Dinheiro;
@@ -44,6 +51,7 @@ class DisputaService {
     private static final int POR_PAGINA = 50;
     private static final int DESCRICAO_MINIMA = 10;
     private static final List<String> EM_ABERTO = List.of("aberta", "em_analise");
+    private static final int FOTOS_POR_LADO = 5;
 
     private final NamedParameterJdbcTemplate jdbc;
     private final UsuarioAutenticado usuario;
@@ -53,6 +61,10 @@ class DisputaService {
     private final RegistroDeAuditoria auditoria;
     private final Avisos avisos;
     private final Clock clock;
+    private final ValidadorDeImagem validador;
+    private final Armazenamento armazenamento;
+    private final TransactionTemplate transacao;
+    private final Duration validadeDaUrl;
 
     DisputaService(
             NamedParameterJdbcTemplate jdbc,
@@ -62,7 +74,11 @@ class DisputaService {
             ReembolsoDeDiaria reembolso,
             RegistroDeAuditoria auditoria,
             Avisos avisos,
-            Clock clock) {
+            Clock clock,
+            ValidadorDeImagem validador,
+            Armazenamento armazenamento,
+            TransactionTemplate transacao,
+            PropriedadesDoArmazenamento propriedades) {
         this.jdbc = jdbc;
         this.usuario = usuario;
         this.configuracao = configuracao;
@@ -71,6 +87,10 @@ class DisputaService {
         this.auditoria = auditoria;
         this.avisos = avisos;
         this.clock = clock;
+        this.validador = validador;
+        this.armazenamento = armazenamento;
+        this.transacao = transacao;
+        this.validadeDaUrl = propriedades.validadeUrl();
     }
 
     /** RN41/RN43: o cliente da diária reclama; só ela vai para {@code contestada}. */
@@ -141,6 +161,50 @@ class DisputaService {
     @Transactional(readOnly = true)
     DisputaDtos.Disputa ver(UUID id) {
         daDisputa(id, "AND (d.cliente_id = :eu OR p.usuario_id = :eu)");
+        return detalhe(id);
+    }
+
+    /**
+     * Foto da reclamação (FE-05, 10/12): cliente ou profissional da diária (os outros: 404), uma por vez, até
+     * {@value #FOTOS_POR_LADO} por lado, só com a reclamação em aberto. A imagem é conferida antes da transação; dentro
+     * dela, trava contrato, diária e disputa (a ordem de sempre) e confere de novo.
+     */
+    DisputaDtos.Disputa foto(UUID id, byte[] bytes) {
+        Map<String, Object> dados = daDisputa(id, "AND (d.cliente_id = :eu OR p.usuario_id = :eu)");
+        exigirEmAberto(
+                jdbc.queryForMap("SELECT status FROM disputa WHERE id = :id", new MapSqlParameterSource("id", id)));
+        ArquivoValidado arquivo = validador.validar(bytes, Categoria.DISPUTA);
+        UUID eu = usuario.id();
+        boolean doCliente = eu.equals(dados.get("cliente_id"));
+        transacao.executeWithoutResult(t -> {
+            travar((UUID) dados.get("contrato_id"), (UUID) dados.get("diaria_id"));
+            exigirEmAberto(travarDisputa(id));
+            Integer minhas = jdbc.queryForObject(
+                    "SELECT count(*) FROM anexo_disputa WHERE disputa_id = :id AND autor_id = :eu",
+                    new MapSqlParameterSource("id", id).addValue("eu", eu),
+                    Integer.class);
+            if (minhas != null && minhas >= FOTOS_POR_LADO) {
+                throw new RegraDeNegocioException(
+                        "limite-de-fotos", "Cada lado manda até " + FOTOS_POR_LADO + " fotos na reclamação.");
+            }
+            String chave = armazenamento.guardar(arquivo, Categoria.DISPUTA);
+            jdbc.update(
+                    "INSERT INTO anexo_disputa (disputa_id, autor_id, chave_arquivo, criado_em)"
+                            + " VALUES (:id, :eu, :chave, :agora)",
+                    new MapSqlParameterSource("id", id)
+                            .addValue("eu", eu)
+                            .addValue("chave", chave)
+                            .addValue("agora", agora()));
+            auditoria.registrar(
+                    eu,
+                    doCliente ? "CLIENTE" : "PROFISSIONAL",
+                    "disputa.foto",
+                    "disputa",
+                    id,
+                    null,
+                    Map.of("lado", doCliente ? "cliente" : "profissional"),
+                    null);
+        });
         return detalhe(id);
     }
 
@@ -392,7 +456,7 @@ class DisputaService {
                 SELECT s.id, s.diaria_id, d.contrato_id, d.data, s.motivo, s.descricao, s.status,
                        s.resposta_profissional, s.respondida_em, s.prazo_decisao_em, s.justificativa, s.decidida_em,
                        s.demais_diarias, s.criado_em, d.valor, c.comissao_pct, c.taxa_paga_por,
-                       uc.nome AS cliente_nome, up.nome AS profissional_nome
+                       uc.nome AS cliente_nome, up.nome AS profissional_nome, d.cliente_id
                   FROM disputa s
                   JOIN diaria d ON d.id = s.diaria_id
                   JOIN contrato c ON c.id = d.contrato_id
@@ -434,7 +498,24 @@ class DisputaService {
                 pago,
                 NomeDeExibicao.de((String) s.get("cliente_nome")),
                 NomeDeExibicao.de((String) s.get("profissional_nome")),
-                instante(s.get("criado_em")));
+                instante(s.get("criado_em")),
+                usuario.id().equals(s.get("cliente_id")),
+                fotos(id, (UUID) s.get("cliente_id")));
+    }
+
+    /** As fotos da reclamação, com URL assinada curta (o bucket é privado). */
+    private List<DisputaDtos.FotoDaDisputa> fotos(UUID id, UUID cliente) {
+        Instant expira = clock.instant().plus(validadeDaUrl);
+        return jdbc.query(
+                "SELECT id, autor_id, chave_arquivo FROM anexo_disputa WHERE disputa_id = :id ORDER BY criado_em, id",
+                new MapSqlParameterSource("id", id),
+                (linha, n) -> new DisputaDtos.FotoDaDisputa(
+                        linha.getObject("id", UUID.class),
+                        armazenamento
+                                .urlAssinada(linha.getString("chave_arquivo"), validadeDaUrl)
+                                .toString(),
+                        expira,
+                        cliente.equals(linha.getObject("autor_id", UUID.class))));
     }
 
     private static Instant instante(Object valor) {

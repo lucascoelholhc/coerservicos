@@ -2,6 +2,7 @@ package br.com.coe.servicos.contrato;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -308,5 +309,64 @@ class DisputaTest extends ExecucaoDeDiariaTeste {
         relogio.avancar(java.time.Duration.ofHours(13));
         contexto.getBean(LiberacaoAutomatica.class).executar();
         assertThat(statusDa(diarias.get(0))).isEqualTo("contestada");
+    }
+
+    private ResultActions fotoDaReclamacao(String autorizacao, UUID disputa) throws Exception {
+        byte[] arquivo = jpeg();
+        return mockMvc.perform(multipart("/api/disputas/fotos")
+                .param("disputa", disputa.toString())
+                .file(new org.springframework.mock.web.MockMultipartFile("arquivo", "f.jpg", "image/jpeg", arquivo))
+                .header("Authorization", autorizacao)
+                .with(comTamanho(arquivo.length + 512)));
+    }
+
+    @Test
+    void fotosDaReclamacaoDosDoisLadosComUrlAssinadaEOutroRecebe404() throws Exception {
+        UUID disputa = abrirDisputa(diarias.get(0), "qualidade");
+
+        fotoDaReclamacao(doCliente(), disputa)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fotos.length()").value(1))
+                .andExpect(jsonPath("$.fotos[0].doCliente").value(true))
+                .andExpect(jsonPath("$.fotos[0].url").value(org.hamcrest.Matchers.startsWith("http")))
+                .andExpect(jsonPath("$.souCliente").value(true));
+        fotoDaReclamacao(doProfissional(), disputa).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/disputas/" + disputa).header("Authorization", doProfissional()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.souCliente").value(false))
+                .andExpect(jsonPath("$.fotos.length()").value(2));
+        UUID outro = contas.criarConfirmada(Papel.CLIENTE).id();
+        fotoDaReclamacao(bearer(outro, Papel.CLIENTE), disputa).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM log_auditoria WHERE acao = 'disputa.foto' AND entidade_id = ?",
+                        Integer.class,
+                        disputa))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void fotoDepoisDaDecisaoEhRecusada() throws Exception {
+        UUID disputa = abrirDisputa(diarias.get(0), "qualidade");
+        decidir(disputa, "profissional").andExpect(status().isOk());
+
+        fotoDaReclamacao(doCliente(), disputa)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("urn:coe:erro:disputa-decidida"));
+    }
+
+    @Test
+    void contratoMostraADisputaDoDiaECancelavelAteSoAoCliente() throws Exception {
+        UUID disputa = abrirDisputa(diarias.get(0), "qualidade");
+
+        mockMvc.perform(get("/api/contratos/" + contrato).header("Authorization", doCliente()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dias[0].disputaId").value(disputa.toString()))
+                .andExpect(jsonPath("$.dias[0].cancelavelAte").doesNotExist())
+                .andExpect(jsonPath("$.dias[2].cancelavelAte").exists());
+        mockMvc.perform(get("/api/contratos/" + contrato).header("Authorization", doProfissional()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dias[0].disputaId").value(disputa.toString()))
+                .andExpect(jsonPath("$.dias[2].cancelavelAte").doesNotExist());
     }
 }

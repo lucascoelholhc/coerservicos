@@ -425,18 +425,28 @@ class ContratoService {
         boolean veEndereco = souCliente || c.get("pago_em") != null;
         ContratoDtos.EnderecoGuardado endereco =
                 veEndereco ? decifrarEndereco(id, (byte[]) c.get("endereco_cifrado")) : null;
-        List<ContratoDtos.DiaDoContrato> dias = jdbc.query(
-                "SELECT id, data, tipo, status, valor, auto_libera_em FROM diaria WHERE contrato_id = :id ORDER BY data",
-                new MapSqlParameterSource("id", id),
-                (linha, n) -> new ContratoDtos.DiaDoContrato(
-                        linha.getObject("id", UUID.class),
-                        linha.getObject("data", LocalDate.class),
-                        linha.getString("tipo"),
-                        linha.getString("status"),
-                        new Dinheiro(linha.getBigDecimal("valor")),
-                        "aguardando".equals(linha.getString("status"))
-                                ? instante(linha.getTimestamp("auto_libera_em"))
-                                : null));
+        Instant pagoEm = instante(c.get("pago_em"));
+        Instant agora = clock.instant();
+        List<ContratoDtos.DiaDoContrato> dias = jdbc.query("""
+                SELECT d.id, d.data, d.tipo, d.status, d.valor, d.auto_libera_em,
+                       (SELECT s.id FROM disputa s WHERE s.diaria_id = d.id ORDER BY s.criado_em DESC LIMIT 1)
+                           AS disputa_id
+                  FROM diaria d WHERE d.contrato_id = :id ORDER BY d.data
+                """, new MapSqlParameterSource("id", id), (linha, n) -> {
+            String status = linha.getString("status");
+            LocalDate data = linha.getObject("data", LocalDate.class);
+            Instant cancelavelAte =
+                    souCliente && "paga".equals(status) ? PrazoDeCancelamento.cancelavelAte(data, pagoEm) : null;
+            return new ContratoDtos.DiaDoContrato(
+                    linha.getObject("id", UUID.class),
+                    data,
+                    linha.getString("tipo"),
+                    status,
+                    new Dinheiro(linha.getBigDecimal("valor")),
+                    "aguardando".equals(status) ? instante(linha.getTimestamp("auto_libera_em")) : null,
+                    linha.getObject("disputa_id", UUID.class),
+                    cancelavelAte != null && !agora.isAfter(cancelavelAte) ? cancelavelAte : null);
+        });
         List<String> servicos = jdbc.queryForList("""
                 SELECT s.nome FROM contrato_servico cs JOIN servico s ON s.id = cs.servico_id
                  WHERE cs.contrato_id = :id ORDER BY s.ordem, s.nome

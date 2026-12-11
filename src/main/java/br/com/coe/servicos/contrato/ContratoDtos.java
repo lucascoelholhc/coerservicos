@@ -54,7 +54,19 @@ final class ContratoDtos {
     record Cidade(int codigoIbge, String nome, String uf) {}
 
     /** {@code autoLiberaEm}: quando o dia aguardando é liberado sozinho (RN38); nulo antes do "Terminei". */
-    record DiaDoContrato(UUID id, LocalDate data, String tipo, String status, Dinheiro valor, Instant autoLiberaEm) {}
+    /**
+     * Uma diária do contrato. {@code disputaId}: a reclamação mais recente do dia (os dois lados veem);
+     * {@code cancelavelAte}: só para o cliente, com a diária paga e ainda no prazo ({@link PrazoDeCancelamento}).
+     */
+    record DiaDoContrato(
+            UUID id,
+            LocalDate data,
+            String tipo,
+            String status,
+            Dinheiro valor,
+            Instant autoLiberaEm,
+            @JsonInclude(JsonInclude.Include.NON_NULL) UUID disputaId,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Instant cancelavelAte) {}
 
     /** O profissional do contrato: nome em "Primeiro S." (o completo sai em {@code contato}, depois do pagamento). */
     record ProfissionalDoContrato(UUID id, String nome, String profissao) {}

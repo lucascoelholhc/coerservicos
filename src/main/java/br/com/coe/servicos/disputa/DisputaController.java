@@ -40,6 +40,19 @@ class DisputaController {
         return disputas.ver(id);
     }
 
+    /** Foto da reclamação (cliente ou profissional da diária), uma por vez, antes da decisão. */
+    @PostMapping(path = "/fotos", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("isAuthenticated()")
+    @LimitadoPorUsuario("upload-usuario")
+    DisputaDtos.Disputa foto(
+            @org.springframework.web.bind.annotation.RequestParam("disputa") UUID disputa,
+            @org.springframework.web.bind.annotation.RequestPart("arquivo")
+                    org.springframework.web.multipart.MultipartFile arquivo)
+            throws java.io.IOException {
+        return disputas.foto(disputa, arquivo.getBytes());
+    }
+
     @PostMapping("/{id}/resposta")
     @PreAuthorize("hasRole('PROFISSIONAL')")
     @LimitadoPorUsuario("disputa-usuario")

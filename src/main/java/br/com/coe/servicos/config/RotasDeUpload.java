@@ -9,8 +9,11 @@ import java.util.Set;
  */
 final class RotasDeUpload {
 
-    static final Set<String> CAMINHOS =
-            Set.of("/api/profissional/cadastro/documentos", "/api/profissional/cadastro/fotos", "/api/diarias/fotos");
+    static final Set<String> CAMINHOS = Set.of(
+            "/api/profissional/cadastro/documentos",
+            "/api/profissional/cadastro/fotos",
+            "/api/diarias/fotos",
+            "/api/disputas/fotos");
 
     private RotasDeUpload() {}
 }

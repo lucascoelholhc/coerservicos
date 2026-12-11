@@ -4,11 +4,12 @@ import { Link, useParams } from 'react-router';
 import { buscarContrato } from '../../api/contratos';
 import type { Contrato } from '../../api/tipos';
 import { useRecurso } from '../../api/useRecurso';
-import { CAMINHOS, caminhoDeTerminar } from '../../caminhos';
+import { CAMINHOS, caminhoDaReclamacao, caminhoDeTerminar } from '../../caminhos';
 import { Botao } from '../../componentes/Botao/Botao';
 import { FalhaAoCarregar } from '../../componentes/FalhaAoCarregar/FalhaAoCarregar';
 import { Nota } from '../../componentes/Nota/Nota';
 import { StatusDiaria } from '../../componentes/StatusDiaria/StatusDiaria';
+import { AvaliarContrato } from '../contratos/AvaliarContrato';
 import { formatarCelular } from '../../formatacao/contato';
 import { formatarDiaLongo } from '../../formatacao/datas';
 import { Icone } from '../../icones/Icone';
@@ -87,10 +88,17 @@ function Detalhe({ contrato }: { contrato: Contrato }) {
                   Terminei o dia
                 </Botao>
               )}
+              {dia.disputaId && (
+                <Botao variante="suave" para={caminhoDaReclamacao(dia.disputaId)}>
+                  Ver a reclamação
+                </Botao>
+              )}
             </li>
           ))}
         </ul>
       </section>
+
+      <AvaliarContrato contratoId={contrato.id} quem="o cliente" />
 
       <Botao variante="contorno" para={CAMINHOS.mensagens}>
         <Icone nome="chat" tamanho={18} />

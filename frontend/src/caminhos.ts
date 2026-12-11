@@ -82,6 +82,16 @@ export function caminhoDeContratar(perfil: string): string {
   return `${CAMINHOS.contratar}/${encodeURIComponent(perfil)}`;
 }
 
+/** Reclamar de um dia (cliente, a partir do dia da diária). */
+export function caminhoDeReclamar(diaria: string): string {
+  return `/diarias/${encodeURIComponent(diaria)}/reclamar`;
+}
+
+/** Uma reclamação (cliente e profissional da diária). */
+export function caminhoDaReclamacao(id: string): string {
+  return `/reclamacoes/${encodeURIComponent(id)}`;
+}
+
 /** Um contrato do cliente: pagamento, contato liberado e diárias. */
 export function caminhoDoContrato(id: string): string {
   return `${CAMINHOS.contratos}/${encodeURIComponent(id)}`;

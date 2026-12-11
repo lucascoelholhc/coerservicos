@@ -60,7 +60,12 @@ final class DisputaDtos {
             Dinheiro valorDoDia,
             String cliente,
             String profissional,
-            Instant criadoEm) {}
+            Instant criadoEm,
+            boolean souCliente,
+            List<FotoDaDisputa> fotos) {}
+
+    /** Foto da reclamação por URL assinada curta; {@code doCliente} diz de que lado ela veio. */
+    record FotoDaDisputa(UUID id, String url, Instant expiraEm, boolean doCliente) {}
 
     record ItemDaFila(
             UUID id,

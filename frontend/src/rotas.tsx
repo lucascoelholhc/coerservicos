@@ -34,6 +34,8 @@ import { Privacidade, Termos } from './paginas/termos/Legais';
 import { Inicio } from './paginas/inicio/Inicio';
 import { Agenda } from './paginas/profissional/Agenda';
 import { ContratoDoProfissional } from './paginas/profissional/ContratoDoProfissional';
+import { Reclamacao } from './paginas/reclamacao/Reclamacao';
+import { Reclamar } from './paginas/reclamacao/Reclamar';
 import { Dinheiro } from './paginas/profissional/Dinheiro';
 import { Hoje } from './paginas/profissional/Hoje';
 import { MeuPerfil } from './paginas/profissional/MeuPerfil';
@@ -185,6 +187,22 @@ export function Rotas() {
           element={
             <RotaPrivada>
               <Conversar />
+            </RotaPrivada>
+          }
+        />
+        <Route
+          path="/diarias/:id/reclamar"
+          element={
+            <RotaPrivada papeis={['CLIENTE']}>
+              <Reclamar />
+            </RotaPrivada>
+          }
+        />
+        <Route
+          path="/reclamacoes/:id"
+          element={
+            <RotaPrivada>
+              <Reclamacao />
             </RotaPrivada>
           }
         />
