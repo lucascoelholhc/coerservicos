@@ -24,7 +24,11 @@ A COE é um marketplace de serviços por diária: o cliente paga antes, o dinhei
 | Retenção LGPD | CPF e Pix de quem excluiu a conta: 5 anos (confirmado com o contador), depois expurgo | RN60, RNF16 |
 | Parâmetros | Todos na tabela `configuracao`, nunca fixos no código | RN31, RN38, RN44, RN49, RN52 |
 | Gateway e custódia | Asaas em **conta única** da COE (sem subcontas): o cliente paga na conta da COE e a COE repassa por Pix na liberação de cada diária (11/11) | PA02, RN34a–RN34f |
-| Cancelamento pelo cliente | Até 24 h antes do dia: reembolso integral; com menos de 24 h não cancela (reclama no dia) (11/11) | PA09, RN29a |
+| Cancelamento pelo cliente | Até 24 h antes do dia: reembolso integral; com menos de 24 h não cancela (reclama no dia) (11/11). **Arrependimento (10/12):** nos 7 dias depois do pagamento, cancela diária não iniciada mesmo com menos de 24 h | PA09, RN29a, RN29b |
+| Pedidos esperando pagamento | No máximo 5 abertos por cliente (parâmetro `PEDIDOS_ABERTOS_MAXIMO`) (10/12) | RN32a |
+| Idade do cliente | Declara ter 18 anos ou mais no cadastro, junto do aceite dos termos (10/12) | RN58a |
+| Guarda de registros | Códigos SMS e links de e-mail: 15 dias; IP dos registros de acesso: 6 meses (Marco Civil, art. 15) (10/12) | RNF16a |
+| Termos e privacidade | Texto final 1.0 em `docs/legal` (fonte única), versão `1.0-2026-12-11` na configuração (10/12) | RNF18 |
 | Meia diária | Até 4 horas, com o preço que o profissional define; conta como um dia na LC 150 (11/11) | PA10, RN26 |
 | Profissional suspenso | Diárias futuras pagas e não iniciadas: reembolso integral automático; as outras seguem o fluxo (11/11) | RN44f |
 | SMS em produção | AWS SNS (End User Messaging), transacional (11/11) | PA17 |
@@ -115,11 +119,13 @@ São 61 regras em 11 grupos. Toda regra que mexe com dinheiro, status ou contato
 - **RN28** Material: "já tenho", "vou comprar" ou "combino pelo chat". O material é sempre do cliente.
 - **RN29** Endereço: um salvo na conta ou outro informado por CEP + número. O profissional só vê o endereço completo depois do pagamento; antes, só a cidade.
 - **RN29a (11/11, PA09)** O cliente cancela uma diária paga **até 24 h antes do início do dia dela** (00:00 do dia no fuso de negócio, São Paulo), com **reembolso integral** (o que pagou por ela: diária + comissão quando a taxa é do cliente, RN34). Com menos de 24 h não cancela; no dia, pode reclamar (RN41). Cancelar não mexe nas outras diárias do contrato.
+- **RN29b (10/12, CDC art. 49, termos 10.2)** **Direito de arrependimento:** nos **7 dias seguintes ao pagamento confirmado** (`pago_em`), o cliente cancela as diárias pagas que **ainda não começaram** (status `paga`), mesmo com menos de 24 h, com reembolso integral (RN34). O prazo vai até o fim dos 7 dias ou até o **início do dia da diária** (00:00, fuso de negócio), o que vier primeiro: no próprio dia, problema vai pela reclamação (RN41), porque o profissional pode estar a caminho ou ter esquecido o "Cheguei" (revisão de segurança, 11/12). Depois dos 7 dias, vale a RN29a. Vale o prazo mais longo dos dois (`PrazoDeCancelamento`).
 
 ### 6. Pagamento e comissão
 
 - **RN30** O pagamento é antecipado, por Pix ou cartão, e fica em custódia.
 - **RN31** Comissão de 10% por diária (o percentual é configurável, com **teto de 30%** garantido no banco). A comissão é **paga pelo cliente**, somada ao total (PA05).
+- **RN32a (10/12)** Cada cliente tem no máximo **5 pedidos esperando pagamento** ao mesmo tempo (parâmetro `PEDIDOS_ABERTOS_MAXIMO`, de 1 a 50); o 6º é recusado (422 `pedidos-em-aberto`) com a explicação. Pedido com o prazo de pagamento vencido não conta.
 - **RN32** O contrato nasce aguardando pagamento e só vira **pago** (diárias pagas, contato liberado) quando o gateway confirma o pagamento por webhook, nunca pelo clique do cliente. Sem confirmação no prazo, o contrato expira e as diárias são canceladas.
 - **RN33** Toda movimentação vira uma linha no livro-caixa (recebido, retido, liberado, reembolsado, comissão). O saldo é calculado, nunca editado.
 - **RN34** A comissão só vira receita da COE quando a diária é liberada. Em reembolso, o cliente recebe exatamente o que pagou por aquela diária: diária + comissão quando a taxa é do cliente; só a diária quando a taxa é do profissional.
@@ -191,6 +197,7 @@ A reclamação pode ser aberta com a diária paga, em andamento ou aguardando ap
 - **RN55** Só avalia quem teve diária paga e aprovada pelo app. Nota de 1 a 5 e comentário opcional.
 - **RN56** O profissional pode pausar o perfil; quem já contratou continua vendo.
 - **RN57** Fotos novas do portfólio passam por conferência antes de aparecer.
+- **RN58a (10/12)** Quem cria a conta **declara ter 18 anos ou mais**, junto com o aceite dos termos (obrigatório; a declaração fica registrada com o aceite, `aceite_termos.declarou_maioridade`). O profissional continua com a data de nascimento conferida (RN08).
 - **RN58** Um login serve para cliente e profissional. Entra-se com celular **ou** e-mail + senha.
 - **RN59** Toda ação do admin gera registro de auditoria (quem, quando, o quê, antes e depois).
 - **RN60** O cliente pode baixar seus dados e pedir exclusão da conta; contratos em andamento precisam terminar antes. A exclusão é por **anonimização** (a conta nunca é apagada): nome, celular, e-mail e senha são removidos. Do profissional, CPF, chave Pix e data de nascimento ficam retidos por **5 anos** (dados financeiros e fiscais; prazo confirmado com o contador). Depois disso, um job de expurgo apaga CPF, chave Pix e data de nascimento; o `cpf_hash` só é mantido para quem estiver inativado (`suspenso`), para que a mesma pessoa não crie outro cadastro. Voltar a trabalhar depois de excluir a conta: **decidido (11/11)**: só pelo admin, manual e auditado (a pessoa pede ao suporte); o mesmo CPF continua sem criar novo cadastro.
@@ -317,8 +324,9 @@ São 58 requisitos em 7 módulos, cada um ligado às regras que implementa. Prio
 - **RNF14** Documentos e selfies em bucket privado, acessados só por URL assinada com validade curta.
 - **RNF15** Dados pessoais mascarados nos logs (telefone, CPF, e-mail, endereço).
 - **RNF16** O usuário pode baixar seus dados e pedir exclusão da conta; dados financeiros e fiscais (inclusive CPF, chave Pix e data de nascimento do profissional) ficam retidos por 5 anos e depois são expurgados (RN60).
+- **RNF16a (10/12, política de privacidade item 4)** Códigos de SMS e links de e-mail são **apagados depois de 15 dias**; o **IP** dos registros de acesso (auditoria, sessões e aceite dos termos) é **zerado depois de 6 meses** (Marco Civil, art. 15), mantendo o resto da linha. Job diário com ShedLock que chama uma função do dono do schema (a aplicação não tem DELETE nos códigos nem UPDATE na auditoria).
 - **RNF17** Endereço completo e telefone só aparecem para a outra parte depois do pagamento confirmado.
-- **RNF18** Consentimento registrado com data e versão dos termos aceitos.
+- **RNF18** Consentimento registrado com data e versão dos termos aceitos. **(10/12)** Texto final em `docs/legal/termos-de-uso.md` e `docs/legal/politica-de-privacidade.md` (fonte única; o site mostra esses arquivos em `/termos` e `/privacidade`). Mudou o texto = nova `VERSAO_TERMOS`.
 
 ### Usabilidade e acessibilidade
 - **RNF19** Mobile-first, funcionando bem a partir de 360 px de largura.

@@ -692,6 +692,24 @@ Registradas em `regras-negocio.md` (PA02, PA09, PA10, PA17, PA18, RN15a/b, RN26,
 - Taxas do Asaas com R$ 0,00 até o comercial confirmar (escolha do Lucas).
 - Dinheiro de **cobrança desconhecida** (id que a COE não conhece): só alerta, sem estorno automático (pode não ser dinheiro de pedido da COE). (Estornar pelo id do pagamento, se o Lucas preferir.)
 
+### Decisões de 10/12 (termos v1): onde cada uma entra
+Registradas em `regras-negocio.md` (RN29b, RN32a, RN58a, RNF16a, RNF18). Entraram juntas na `feat/termos-v1` (V30), com TDD.
+
+| Decisão | Onde entrou | Observação |
+|---|---|---|
+| Termos de uso e política de privacidade v1 | `/termos` e `/privacidade` mostram `docs/legal/*.md` (fonte única, lidos pelo front com `?raw`); links no rodapé e nos aceites | `VERSAO_TERMOS` = `1.0-2026-12-11` (nova vigência); quem aceitou o rascunho `1.0` não aceita de novo sozinho (sem clientes reais ainda) |
+| Expurgo (RNF16a) | `fn_expurgo_lgpd` (V30, `SECURITY DEFINER` do dono) + job `ExpurgoLgpd` (03:30, ShedLock) | Códigos e links: 15 dias; IP de auditoria, sessões e aceite: 6 meses |
+| Teto de 5 pedidos esperando pagamento (RN32a) | `ContratoService.criar`, na trava da conta | Parâmetro `PEDIDOS_ABERTOS_MAXIMO` (1 a 50) |
+| Arrependimento de 7 dias (RN29b) | `PrazoDeCancelamento` no `DiariaService.cancelar` | Conta do pagamento confirmado; até o início do dia da diária |
+| Cliente declara 18+ (RN58a) | `declaroMaiorDeIdade` no `POST /api/contas/cliente` e `aceite_termos.declarou_maioridade` | Uma caixa só no cadastro: "Tenho 18 anos ou mais. Li e aceito…" |
+
+**Decisões que tomei sozinho (10/12)** (como desfazer entre parênteses):
+- O expurgo roda por uma função `SECURITY DEFINER` do dono do schema, chamada pelo `coe_app`, em vez de a aplicação abrir uma conexão com o usuário dono: a senha do dono nunca fica no serviço, e os prazos ficam na função. (Trocar por uma tarefa agendada separada com o usuário dono, se o Lucas preferir.)
+- O IP do aceite dos termos também é zerado em 6 meses (é registro de acesso); data, versão e declaração ficam. (Tirar o `aceite_termos` da função.)
+- Arrependimento conta do **pagamento confirmado** (`pago_em`), não da criação do pedido (no máximo 60 min de diferença, a favor do cliente), e vale para diária `paga` só **até o início do dia dela** (a revisão de segurança mostrou que liberar o dia inteiro deixava o cliente usar o serviço e cancelar à noite sem passar pela reclamação). (Usar `criado_em`, ou estender até um horário de corte no dia, se o Lucas preferir.)
+- `VERSAO_TERMOS` = `1.0-2026-12-11` (o texto diz "Versão 1.0"; o rascunho usava `1.0`, então a nova vigência precisava de outro valor). (Outra versão = nova linha na configuração.)
+- A declaração de 18 anos fica na mesma caixa do aceite (uma marcação só, público com pouca familiaridade com tecnologia); a API recebe os dois campos separados. (Separar em duas caixas no `FormularioDoCliente`.)
+
 **Passo a passo do domínio (AWS-07, tarefa do Lucas no Registro.br):**
 1. Depois que a zona `coeservicos.com.br` existir no Route 53 (pelo Terraform/CDK), copiar os 4 servidores de nome (NS) que a AWS mostra.
 2. No painel do Registro.br: domínio `coeservicos.com.br` → "Alterar servidores DNS" → colar os 4 NS da AWS → salvar.
@@ -764,10 +782,10 @@ Cada dia começa com `/resume-session` e termina com commit, `/save-session` e "
 |---|---|---|---|
 | 36 ✅ | DOM-09, DB-14 | Abrir disputa, resposta, prazo; migração do DB-14 (`ocorrencia_profissional`) | Uma disputa aberta por diária (**feito em 26/10**) |
 | 37 ✅ | DOM-09 | Decisão; falta do profissional (PA07): reembolso integral, registro da falta | Casos obrigatórios do DOM-09 passam (**feito em 26/10**) |
-| 38 | DOM-10 | Avaliações e média | Só quem pagou avalia |
-| 39 | DOM-11 | Usuários, faltas com alerta, inativar e reativar, configuração | Ações auditadas; alerta com 2 faltas em 90 dias |
-| 40 | DOM-11 | Financeiro do admin; notificações; bootstrap do primeiro admin e Equipe (seção 6). **Prazo para abrir o sandbox do Asaas (PA02)** | Painel bate com `saldo_conta`; bootstrap repetido não faz nada |
-| 41 | FE-07, FE-05 | Painel admin completo, com a Equipe; reclamar e avaliar | Admin opera tudo pela tela |
+| 38 ✅ | DOM-10 | Avaliações e média | Só quem pagou avalia (**feito em 28/10**, PR #41) |
+| 39 ✅ | DOM-11 | Usuários, faltas com alerta, inativar e reativar, configuração | Ações auditadas; alerta com 2 faltas em 90 dias (**feito em 28/10**, PR #42) |
+| 40 ✅ | DOM-11 | Financeiro do admin; notificações; bootstrap do primeiro admin e Equipe (seção 6). **Prazo para abrir o sandbox do Asaas (PA02)** | Painel bate com `saldo_conta`; bootstrap repetido não faz nada (**feito em 28/10 e 11/11**, PRs #43 e #45; PA02 conta única no PR #46) |
+| 41 ✅ (parte) | FE-07, FE-05 | Painel admin completo, com a Equipe; reclamar e avaliar | Admin opera tudo pela tela (**11/11–12/11:** regras de 11/11, perfil editável, verificação, financeiro, fotos novas e configuração, PRs #47–#50; o resto do painel e reclamar/avaliar/cancelar nos blocos 3 e 4 da sessão de 10/12) |
 | 42 | FE-08 | Estados de carregando, vazio, erro e sem conexão | Nenhuma tela branca em erro |
 | 43 | FE-09, FE-10 | Vitest, Playwright (360 px e desktop), acessibilidade | **Tudo clicável, E2E verde** (**M4**) |
 | 44 | Revisão | Teste de ponta a ponta da etapa 3; folga | |
