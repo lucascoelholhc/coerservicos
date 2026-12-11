@@ -46,6 +46,10 @@ export function EditorDeEspecialidades({ cadastro, aoSalvar }: EditorDeEspeciali
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
+  // um serviço desmarcado depois some da escolha (a API recusaria especialidade fora dos serviços marcados)
+  const marcados = new Set(cadastro.servicos.map((s) => chave(s.profissao, s.nome)));
+  const escolhidas = ordem.filter((k) => marcados.has(k));
+
   if (cadastro.servicos.length === 0) {
     return <Nota tipo="info">Marque primeiro os serviços que você faz; depois escolha em quais você é especialista.</Nota>;
   }
@@ -63,7 +67,7 @@ export function EditorDeEspecialidades({ cadastro, aoSalvar }: EditorDeEspeciali
 
   async function salvar() {
     const novasFaltas: Record<string, string> = {};
-    const itens = ordem.map((k) => {
+    const itens = escolhidas.map((k) => {
       const [profissao = '', servico = ''] = k.split('|');
       const escolha = escolhas[k] ?? { anos: '', frase: '' };
       const anos = Number(escolha.anos);
@@ -99,11 +103,11 @@ export function EditorDeEspecialidades({ cadastro, aoSalvar }: EditorDeEspeciali
         forma="pilula"
         maximo={MAXIMO}
         opcoes={cadastro.servicos.map((s) => ({ valor: chave(s.profissao, s.nome), texto: s.nome }))}
-        selecionadas={ordem}
+        selecionadas={escolhidas}
         aoMudar={mudarSelecao}
         dica="Aparece no seu perfil como informado por você."
       />
-      {ordem.map((k) => (
+      {escolhidas.map((k) => (
         <fieldset key={k} className={estilos.item}>
           <legend>{nomeDe(k)}</legend>
           <CampoTexto

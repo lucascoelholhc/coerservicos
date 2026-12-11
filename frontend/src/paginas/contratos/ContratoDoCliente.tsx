@@ -87,7 +87,11 @@ function Detalhe({ inicial }: { inicial: Contrato }) {
 
       <Valores contrato={contrato} />
 
-      <AvaliarContrato contratoId={contrato.id} quem={primeiro ?? 'o profissional'} />
+      <AvaliarContrato
+        contratoId={contrato.id}
+        quem={primeiro ?? 'o profissional'}
+        versao={contrato.dias.filter((d) => d.status === 'liberada').length}
+      />
 
       <section className={estilos.bloco} aria-labelledby="titulo-dias">
         <h2 id="titulo-dias">Diárias</h2>

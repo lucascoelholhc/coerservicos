@@ -96,6 +96,25 @@ describe('Reclamar do dia', () => {
     });
   });
 
+  it('reclamação criada, mas a foto falha: fica na tela, avisa e oferece ver a reclamação', async () => {
+    simularFetch((pedido) =>
+      pedido.url === '/api/disputas/fotos'
+        ? problema(415, 'arquivo-tipo-invalido', 'Mande uma foto em JPEG, PNG ou WebP.')
+        : json(RECLAMACAO, 201),
+    );
+    abrir('/diarias/d1/reclamar');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'O serviço ficou mal feito' }));
+    await userEvent.type(screen.getByLabelText('Conte o que aconteceu'), 'O reboco ficou torto na parede.');
+    await userEvent.upload(screen.getByLabelText('Foto (se tiver)'), new File(['x'], 'parede.jpg', { type: 'image/jpeg' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar reclamação' }));
+
+    expect(
+      await screen.findByText('Sua reclamação foi enviada, mas a foto não: Mande uma foto em JPEG, PNG ou WebP.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver a reclamação' })).toHaveAttribute('href', '/reclamacoes/r1');
+  });
+
   it('a API recusa (antes do dia): a mensagem aparece', async () => {
     simularFetch(() => problema(422, 'reclamacao-antes-do-dia', 'Só dá para reclamar a partir do dia da diária.'));
     abrir('/diarias/d1/reclamar');

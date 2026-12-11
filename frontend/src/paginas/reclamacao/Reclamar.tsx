@@ -31,6 +31,7 @@ export function Reclamar() {
   const [foto, setFoto] = useState<File | null>(null);
   const [faltas, setFaltas] = useState<{ motivo?: string; descricao?: string }>({});
   const [erro, setErro] = useState<string | null>(null);
+  const [criada, setCriada] = useState<string | null>(null);
   const { enviando, executar } = useEnvioUnico();
 
   function enviar(evento: React.FormEvent) {
@@ -48,8 +49,10 @@ export function Reclamar() {
           try {
             await enviarFotoDaReclamacao(reclamacao.id, foto);
           } catch (falha) {
-            // a reclamação já existe: a foto pode ir de novo na tela dela
-            setErro(comoErroDaApi(falha).message);
+            // a reclamação já existe: fica aqui, avisa e deixa mandar a foto de novo na tela dela
+            setCriada(reclamacao.id);
+            setErro(`Sua reclamação foi enviada, mas a foto não: ${comoErroDaApi(falha).message}`);
+            return;
           }
         }
         void navegar(caminhoDaReclamacao(reclamacao.id));
@@ -96,9 +99,13 @@ export function Reclamar() {
             {erro}
           </Nota>
         )}
-        <Botao type="submit" desabilitado={enviando}>
-          Enviar reclamação
-        </Botao>
+        {criada ? (
+          <Botao para={caminhoDaReclamacao(criada)}>Ver a reclamação</Botao>
+        ) : (
+          <Botao type="submit" desabilitado={enviando}>
+            {enviando ? 'Enviando…' : 'Enviar reclamação'}
+          </Botao>
+        )}
       </form>
     </section>
   );

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { aprovarDia, cancelarDia, fotosDoDia } from '../../api/diarias';
 import type { DiaDoContrato as Dia } from '../../api/tipos';
@@ -10,7 +10,7 @@ import { FalhaAoCarregar } from '../../componentes/FalhaAoCarregar/FalhaAoCarreg
 import { Nota } from '../../componentes/Nota/Nota';
 import { StatusDiaria } from '../../componentes/StatusDiaria/StatusDiaria';
 import { caminhoDaReclamacao, caminhoDeReclamar } from '../../caminhos';
-import { formatarDiaEHora, formatarDiaLongo, hojeEmSaoPaulo } from '../../formatacao/datas';
+import { formatarDiaEHora, formatarDiaLongo } from '../../formatacao/datas';
 import { formatarReais } from '../../formatacao/dinheiro';
 import { useEnvioUnico } from '../conta/useEnvioUnico';
 import estilos from './Contratos.module.css';
@@ -52,13 +52,20 @@ export function DiaDoContrato({ dia, principal, aoMudar }: Props) {
       )}
       {dia.cancelavelAte && <Cancelar dia={dia} aoMudar={aoMudar} />}
       {dia.disputaId ? (
-        <Botao variante="suave" para={caminhoDaReclamacao(dia.disputaId)}>
+        <Botao
+          variante="suave"
+          para={caminhoDaReclamacao(dia.disputaId)}
+          rotuloAcessivel={`Ver a reclamação do dia ${formatarDiaLongo(dia.data)}`}
+        >
           Ver a reclamação
         </Botao>
       ) : (
-        PODE_RECLAMAR.includes(dia.status) &&
-        dia.data <= hojeEmSaoPaulo() && (
-          <Botao variante="suave" para={caminhoDeReclamar(dia.id)}>
+        dia.podeReclamar && (
+          <Botao
+            variante="suave"
+            para={caminhoDeReclamar(dia.id)}
+            rotuloAcessivel={`Reclamar do dia ${formatarDiaLongo(dia.data)}`}
+          >
             Reclamar deste dia
           </Botao>
         )
@@ -72,15 +79,17 @@ export function DiaDoContrato({ dia, principal, aoMudar }: Props) {
   );
 }
 
-/** A reclamação vale a partir do dia da diária, antes de ela ser liberada (a API confere). */
-const PODE_RECLAMAR: readonly string[] = ['paga', 'andamento', 'aguardando'];
-
 /**
  * Cancelar a diária (RN29a, RN29b): só aparece quando a API manda {@code cancelavelAte}. Confirmação na própria tela
  * (nunca janela do navegador); o reembolso integral é feito pela API.
  */
 function Cancelar({ dia, aoMudar }: Pick<Props, 'dia' | 'aoMudar'>) {
   const [confirmando, setConfirmando] = useState(false);
+  const confirmacao = useRef<HTMLDivElement>(null);
+  // abriu a confirmação: o foco vai para ela (o botão que a abriu sumiu)
+  useEffect(() => {
+    if (confirmando) confirmacao.current?.focus();
+  }, [confirmando]);
   const [erro, setErro] = useState<string | null>(null);
   const { enviando, executar } = useEnvioUnico();
 
@@ -97,15 +106,19 @@ function Cancelar({ dia, aoMudar }: Pick<Props, 'dia' | 'aoMudar'>) {
 
   if (!confirmando) {
     return (
-      <Botao variante="suave" onClick={() => setConfirmando(true)}>
+      <Botao
+        variante="suave"
+        onClick={() => setConfirmando(true)}
+        rotuloAcessivel={`Cancelar o dia ${formatarDiaLongo(dia.data)}`}
+      >
         Cancelar este dia
       </Botao>
     );
   }
   return (
-    <div className={estilos.aprovar}>
+    <div className={estilos.aprovar} ref={confirmacao} tabIndex={-1}>
       <Nota tipo="atencao">
-        Cancelar o dia {formatarDiaLongo(dia.data)}? Você recebe de volta tudo o que pagou por ele (diária e taxa). Dá
+        Cancelar o dia {formatarDiaLongo(dia.data)}? Você recebe de volta o valor que pagou por ele. Dá
         para cancelar até {formatarDiaEHora(dia.cancelavelAte ?? '')}.
       </Nota>
       <div className={estilos.acoes}>

@@ -14,6 +14,8 @@ interface Comum {
   tamanho?: TamanhoDoBotao;
   /** Sobre o fundo --carimbo, a ação vira amarela com texto --tinta. */
   sobreFundoEscuro?: boolean;
+  /** Nome para leitor de tela quando o texto se repete na tela (ex.: "Cancelar o dia 26/10"). */
+  rotuloAcessivel?: string;
 }
 
 interface ComoBotao extends Comum {
@@ -37,6 +39,7 @@ export function Botao(props: BotaoProps) {
     'data-variante': variante,
     'data-tamanho': tamanho,
     'data-fundo-escuro': sobreFundoEscuro ? 'true' : undefined,
+    'aria-label': props.rotuloAcessivel,
   };
 
   if (props.para !== undefined) {

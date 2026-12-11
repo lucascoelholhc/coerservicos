@@ -298,6 +298,8 @@ export interface DiaDoContrato {
   disputaId?: string;
   /** Só para o cliente, com a diária paga e ainda no prazo (24 h antes, ou o arrependimento de 7 dias). */
   cancelavelAte?: string;
+  /** A API diz se o cliente já pode reclamar deste dia (a partir do dia, antes de liberar, sem reclamação aberta). */
+  podeReclamar?: boolean;
 }
 
 /** Motivos da reclamação (DOM-09), iguais aos da API. */

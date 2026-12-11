@@ -29,7 +29,7 @@ const DIA = BASE_DO_DIA;
 const COM_ACOES: Contrato = {
   ...CONTRATO_PAGO,
   dias: [
-    { ...DIA, id: 'd1', data: '2026-10-23', status: 'paga', disputaId: undefined },
+    { ...DIA, id: 'd1', data: '2026-10-23', status: 'paga', disputaId: undefined, podeReclamar: true },
     { ...DIA, id: 'd2', data: '2026-10-30', status: 'paga', cancelavelAte: '2026-10-29T03:00:00Z' },
     { ...DIA, id: 'd3', data: '2026-10-22', status: 'contestada', disputaId: 'r9' },
   ],
@@ -70,20 +70,20 @@ describe('Ações do dia e avaliação no contrato do cliente', () => {
     const { pedidos } = simular(null, depois);
     const { container } = abrir();
 
-    expect(await screen.findByRole('link', { name: 'Reclamar deste dia' })).toHaveAttribute('href', '/diarias/d1/reclamar');
-    expect(screen.getByRole('link', { name: 'Ver a reclamação' })).toHaveAttribute('href', '/reclamacoes/r9');
-    expect(screen.getAllByRole('button', { name: 'Cancelar este dia' })).toHaveLength(1);
+    expect(await screen.findByRole('link', { name: /Reclamar do dia/ })).toHaveAttribute('href', '/diarias/d1/reclamar');
+    expect(screen.getByRole('link', { name: /Ver a reclamação do dia/ })).toHaveAttribute('href', '/reclamacoes/r9');
+    expect(screen.getAllByRole('button', { name: /Cancelar o dia/ })).toHaveLength(1);
     await semViolacoes(container);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar este dia' }));
-    expect(screen.getByText(/Você recebe de volta tudo o que pagou por ele/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Cancelar o dia/ }));
+    expect(screen.getByText(/Você recebe de volta o valor que pagou por ele/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Não cancelar' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar este dia' }));
+    await userEvent.click(screen.getByRole('button', { name: /Cancelar o dia/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Sim, cancelar o dia' }));
 
     expect(pedidos.some((p) => p.url === '/api/diarias/d2/cancelar' && p.metodo === 'POST')).toBe(true);
     expect(await screen.findByText('Reembolsada')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cancelar este dia' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cancelar o dia/ })).not.toBeInTheDocument();
   });
 
   it('cancelar recusado pela API: a mensagem aparece', async () => {
@@ -96,7 +96,7 @@ describe('Ações do dia e avaliação no contrato do cliente', () => {
     );
     abrir();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar este dia' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Cancelar o dia/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Sim, cancelar o dia' }));
 
     expect(await screen.findByText('Só dá para cancelar até 24 horas antes do dia.')).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe('Ações do dia e avaliação no contrato do cliente', () => {
 
     simular({ podeAvaliar: false, minha: null });
     abrir();
-    await screen.findByRole('link', { name: 'Reclamar deste dia' });
+    await screen.findByRole('link', { name: /Reclamar do dia/ });
     expect(screen.queryByRole('heading', { name: /Avaliar/ })).not.toBeInTheDocument();
   });
 

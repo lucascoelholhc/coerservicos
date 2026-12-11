@@ -16,9 +16,10 @@ const NOTAS = [5, 4, 3, 2, 1].map((n) => ({ valor: String(n), texto: `${n} ${n =
  * Avaliar o outro lado do contrato (DOM-10): uma vez, depois de um dia liberado. A API diz se pode e guarda a nota;
  * sem nada a fazer (ainda não pode e não avaliou), a seção não aparece.
  */
-export function AvaliarContrato({ contratoId, quem }: { contratoId: string; quem: string }) {
+export function AvaliarContrato({ contratoId, quem, versao = 0 }: { contratoId: string; quem: string; versao?: number }) {
   const buscar = useCallback((sinal: AbortSignal) => buscarAvaliacaoDoContrato(contratoId, sinal), [contratoId]);
-  const situacao = useRecurso(buscar, undefined, contratoId);
+  // a versão (dias liberados) muda quando o cliente aprova um dia: aí pode passar a avaliar
+  const situacao = useRecurso(buscar, undefined, `${contratoId}:${versao}`);
   const [nota, setNota] = useState('');
   const [comentario, setComentario] = useState('');
   const [falta, setFalta] = useState<string | undefined>();
