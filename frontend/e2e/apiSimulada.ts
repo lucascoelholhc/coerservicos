@@ -53,4 +53,6 @@ export async function simularConta(pagina: Page, opcoes: { segundoPasso?: boolea
   await pagina.route('**/api/auth/segundo-passo', (rota) => json(rota, SESSAO_PADRAO));
   await pagina.route('**/api/contas/eu', (rota) => json(rota, CONTA_PADRAO));
   await pagina.route('**/api/auth/sair', (rota) => rota.fulfill({ status: 204 }));
+  // FE-05 (10/12): a tela do contrato pergunta se já dá para avaliar
+  await pagina.route('**/api/avaliacoes/contratos/*', (rota) => json(rota, { podeAvaliar: false, minha: null }));
 }
