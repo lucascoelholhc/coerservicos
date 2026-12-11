@@ -7,7 +7,13 @@ import type { ContaNoPainel, ProfissionalNoPainel, VisaoGeral as Numeros } from 
 import { semViolacoes } from '../../teste/axe';
 import { json, problema, simularFetch } from '../../teste/fetchSimulado';
 import { RECLAMACAO } from '../reclamacao/Reclamacao.test';
-import { ContasDaEquipe, FilaDeReclamacoes, ProfissionaisDaEquipe, ReclamacaoDaEquipe, VisaoGeral } from './PainelDaEquipe';
+import {
+  ContasDaEquipe,
+  FilaDeReclamacoes,
+  ProfissionaisDaEquipe,
+  ReclamacaoDaEquipe,
+  VisaoGeral,
+} from './PainelDaEquipe';
 
 function abrir(caminho: string) {
   return render(
@@ -68,12 +74,14 @@ describe('Painel da equipe', () => {
     simularFetch(() => json(NUMEROS));
     const { container } = abrir('/admin');
 
-    const atencao = (await screen.findByRole('heading', { name: 'Precisa da sua atenção' })).parentElement as HTMLElement;
-    expect(within(atencao).getByRole('link', { name: '1 reclamações passaram do prazo de decisão' })).toHaveAttribute(
-      'href',
-      '/admin/reclamacoes',
-    );
-    expect(within(atencao).getByRole('link', { name: '2 cadastros para verificar' })).toBeInTheDocument();
+    const atencao = (await screen.findByRole('heading', { name: 'Precisa da sua atenção' }))
+      .parentElement as HTMLElement;
+    expect(
+      within(atencao).getByRole('link', {
+        name: 'Reclamações que passaram do prazo de decisão: 1',
+      }),
+    ).toHaveAttribute('href', '/admin/reclamacoes');
+    expect(within(atencao).getByRole('link', { name: 'Cadastros para verificar: 2' })).toBeInTheDocument();
     expect(within(atencao).queryByText(/alertas no financeiro/)).not.toBeInTheDocument();
     expect(screen.getByText('12 profissionais ativos · 40 contratos pagos')).toBeInTheDocument();
     await semViolacoes(container);
@@ -81,7 +89,13 @@ describe('Painel da equipe', () => {
 
   it('visão geral sem pendências', async () => {
     simularFetch(() =>
-      json({ ...NUMEROS, verificacoesPendentes: 0, reclamacoesAbertas: 0, reclamacoesVencidas: 0, contasEmAnalise: 0 }),
+      json({
+        ...NUMEROS,
+        verificacoesPendentes: 0,
+        reclamacoesAbertas: 0,
+        reclamacoesVencidas: 0,
+        contasEmAnalise: 0,
+      }),
     );
     abrir('/admin');
     expect(await screen.findByText('Nada pendente agora.')).toBeInTheDocument();
@@ -107,7 +121,10 @@ describe('Painel da equipe', () => {
       }),
     );
     const primeiro = abrir('/admin/reclamacoes');
-    expect(await screen.findByRole('link', { name: 'Ana S. × Valdir S.' })).toHaveAttribute('href', '/admin/reclamacoes/r1');
+    expect(await screen.findByRole('link', { name: 'Ana S. × Valdir S.' })).toHaveAttribute(
+      'href',
+      '/admin/reclamacoes/r1',
+    );
     expect(screen.getByText(/sem resposta do profissional/)).toBeInTheDocument();
     primeiro.unmount();
     vi.unstubAllGlobals();
@@ -120,7 +137,12 @@ describe('Painel da equipe', () => {
   it('decidir: pede escolha e justificativa; manda e mostra a decisão; foto abre por link', async () => {
     const { pedidos } = simularFetch((pedido) =>
       pedido.metodo === 'POST'
-        ? json({ ...RECLAMACAO, status: 'favor_cliente', favor: 'cliente', justificativa: 'O profissional não apareceu.' })
+        ? json({
+            ...RECLAMACAO,
+            status: 'favor_cliente',
+            favor: 'cliente',
+            justificativa: 'O profissional não apareceu.',
+          })
         : json(RECLAMACAO),
     );
     const { container } = abrir('/admin/reclamacoes/r1');
@@ -130,23 +152,49 @@ describe('Painel da equipe', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Decidir' }));
     expect(screen.getByText('Escolha a decisão.')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Cliente: devolve o que ele pagou pelo dia' }));
-    await userEvent.type(screen.getByLabelText('Justificativa (os dois lados recebem)'), 'O profissional não apareceu.');
+    await userEvent.click(
+      screen.getByRole('radio', {
+        name: 'Cliente: devolve o que ele pagou pelo dia',
+      }),
+    );
+    await userEvent.type(
+      screen.getByLabelText('Justificativa (os dois lados recebem)'),
+      'O profissional não apareceu.',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Decidir' }));
+    expect(screen.getByText(/Devolver ao cliente o que ele pagou por este dia/)).toBeInTheDocument();
+    expect(pedidos.some((p) => p.metodo === 'POST')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Decidir' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar decisão' }));
 
     expect(await screen.findByText('Decidida a favor do cliente: O profissional não apareceu.')).toBeInTheDocument();
-    expect(JSON.parse(pedidos.at(-1)?.corpo ?? '{}')).toEqual({ favor: 'cliente', justificativa: 'O profissional não apareceu.' });
+    expect(JSON.parse(pedidos.at(-1)?.corpo ?? '{}')).toEqual({
+      favor: 'cliente',
+      justificativa: 'O profissional não apareceu.',
+    });
   });
 
   it('decisão recusada pela API: a mensagem aparece', async () => {
     simularFetch((pedido) =>
-      pedido.metodo === 'POST' ? problema(403, 'disputa-propria', 'Você não decide a própria reclamação.') : json(RECLAMACAO),
+      pedido.metodo === 'POST'
+        ? problema(403, 'disputa-propria', 'Você não decide a própria reclamação.')
+        : json(RECLAMACAO),
     );
     abrir('/admin/reclamacoes/r1');
 
-    await userEvent.click(await screen.findByRole('radio', { name: 'Profissional: libera o valor do dia' }));
-    await userEvent.type(screen.getByLabelText('Justificativa (os dois lados recebem)'), 'Serviço conferido pelas fotos.');
+    await userEvent.click(
+      await screen.findByRole('radio', {
+        name: 'Profissional: libera o valor do dia',
+      }),
+    );
+    await userEvent.type(
+      screen.getByLabelText('Justificativa (os dois lados recebem)'),
+      'Serviço conferido pelas fotos.',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Decidir' }));
+    expect(screen.getByText(/Liberar o valor deste dia para o profissional/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar decisão' }));
 
     expect(await screen.findByText('Você não decide a própria reclamação.')).toBeInTheDocument();
   });
@@ -170,17 +218,30 @@ describe('Painel da equipe', () => {
 
     expect(pedidos.some((p) => p.url === '/api/admin/profissionais?busca=valdir&pagina=0')).toBe(true);
     const suspensao = pedidos.find((p) => p.url === '/api/admin/profissionais/p1/suspender');
-    expect(JSON.parse(suspensao?.corpo ?? '{}')).toEqual({ motivo: 'Faltas seguidas sem aviso.' });
+    expect(JSON.parse(suspensao?.corpo ?? '{}')).toEqual({
+      motivo: 'Faltas seguidas sem aviso.',
+    });
   });
 
   it('profissional suspenso: reativar; lista vazia', async () => {
     const { pedidos } = simularFetch((pedido) =>
       pedido.metodo === 'POST'
         ? new Response(null, { status: 204 })
-        : json({ itens: [{ ...PROFISSIONAL, status: 'suspenso', alertaFaltas: false, faltasNaJanela: 1 }], temMais: false }),
+        : json({
+            itens: [
+              {
+                ...PROFISSIONAL,
+                status: 'suspenso',
+                alertaFaltas: false,
+                faltasNaJanela: 1,
+              },
+            ],
+            temMais: false,
+          }),
     );
     const primeiro = abrir('/admin/profissionais');
     expect(await screen.findByText('1 falta na janela')).toBeInTheDocument();
+    expect(screen.getByText(/· suspenso/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Reativar Valdir Schmitt' }));
     expect(pedidos.some((p) => p.url === '/api/admin/profissionais/p1/reativar')).toBe(true);
     primeiro.unmount();
@@ -195,7 +256,21 @@ describe('Painel da equipe', () => {
     const { pedidos } = simularFetch((pedido) =>
       pedido.metodo === 'POST'
         ? problema(409, 'conta-ativa', 'Essa conta já está ativa.')
-        : json({ itens: [CONTA, { ...CONTA, id: 'u3', nome: 'Admin', papeis: ['ADMIN'], status: 'ativo', celular: null, email: null }], temMais: false }),
+        : json({
+            itens: [
+              CONTA,
+              {
+                ...CONTA,
+                id: 'u3',
+                nome: 'Admin',
+                papeis: ['ADMIN'],
+                status: 'ativo',
+                celular: null,
+                email: null,
+              },
+            ],
+            temMais: false,
+          }),
     );
     const { container } = abrir('/admin/contas');
 
