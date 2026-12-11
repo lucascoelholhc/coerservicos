@@ -37,11 +37,19 @@ class CadastroClienteServiceTest {
             mock(ServicoDeConfirmacaoDeEmail.class));
 
     private final NovoClienteRequest pedido = new NovoClienteRequest(
-            "Ana Silva", "47900000901", "ana901@teste.coe.local", "89010000", "Casa-Azul-2026", "1.0", null, null);
+            "Ana Silva",
+            "47900000901",
+            "ana901@teste.coe.local",
+            "89010000",
+            "Casa-Azul-2026",
+            "1.0-2026-12-11",
+            true,
+            null,
+            null);
 
     @BeforeEach
     void preparar() {
-        when(configuracao.versaoTermos()).thenReturn("1.0");
+        when(configuracao.versaoTermos()).thenReturn("1.0-2026-12-11");
         when(codificador.encode(any())).thenReturn("{bcrypt}hash");
     }
 

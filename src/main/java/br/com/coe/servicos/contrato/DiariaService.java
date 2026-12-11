@@ -36,9 +36,6 @@ import br.com.coe.servicos.config.ConfiguracaoNegocio;
 @Service
 class DiariaService {
 
-    /** RN29a: até quando antes do dia o cliente ainda cancela com reembolso integral (decisão de 11/11). */
-    private static final java.time.Duration ANTECEDENCIA_DO_CANCELAMENTO = java.time.Duration.ofHours(24);
-
     private static final String NAO_ENCONTRADA = "Diária não encontrada.";
     private static final int FOTOS_POR_DIA = 5;
 
@@ -112,10 +109,10 @@ class DiariaService {
         return new DiariaDtos.FotosDoDia(fotos, recado);
     }
 
-    /** O cliente aprova o dia (RN37): só de aguardando; contestada fica com a equipe; não se desfaz. */
     /**
-     * RN29a (PA09, 11/11): o cliente cancela uma diária paga até 24 h antes do início do dia dela (00:00 no fuso de
-     * negócio), com reembolso integral do que pagou por ela; com menos de 24 h, não cancela (pode reclamar no dia).
+     * O cliente cancela uma diária paga que ainda não começou, com reembolso integral do que pagou por ela, no prazo de
+     * {@link PrazoDeCancelamento}: 24 h antes do dia (RN29a) ou, nos 7 dias depois do pagamento, até o fim do dia
+     * (direito de arrependimento, CDC art. 49). Fora disso, não cancela (pode reclamar no dia).
      */
     DiariaDtos.Diaria cancelar(UUID id) {
         return transacao.execute(t -> {
@@ -125,15 +122,11 @@ class DiariaService {
                         "cancelamento-indisponivel", "Só dá para cancelar uma diária paga que ainda não começou.");
             }
             OffsetDateTime agora = agora();
-            if (agora.toInstant()
-                    .isAfter(diaria.data()
-                            .atStartOfDay(FusoDeNegocio.ZONA)
-                            .minus(ANTECEDENCIA_DO_CANCELAMENTO)
-                            .toInstant())) {
+            if (!PrazoDeCancelamento.podeCancelar(diaria.data(), pagoEm(diaria.contrato()), agora.toInstant())) {
                 throw new RegraDeNegocioException(
                         "cancelamento-fora-do-prazo",
-                        "Só dá para cancelar até 24 horas antes do dia. Se houver algum problema no dia, faça uma"
-                                + " reclamação.");
+                        "Só dá para cancelar até 24 horas antes do dia (ou, nos 7 dias depois do pagamento, até o"
+                                + " dia começar). Se houver algum problema no dia, faça uma reclamação.");
             }
             reembolso.reembolsar(
                     diaria.contrato(),
@@ -148,6 +141,15 @@ class DiariaService {
         });
     }
 
+    private Instant pagoEm(UUID contrato) {
+        Timestamp pago = jdbc.queryForObject(
+                "SELECT pago_em FROM contrato WHERE id = :contrato",
+                new MapSqlParameterSource("contrato", contrato),
+                Timestamp.class);
+        return pago == null ? null : pago.toInstant();
+    }
+
+    /** O cliente aprova o dia (RN37): só de aguardando; contestada fica com a equipe; não se desfaz. */
     DiariaDtos.Diaria aprovar(UUID id) {
         return transacao.execute(t -> {
             Travada diaria = travar(id, "SELECT contrato_id FROM diaria WHERE id = :id AND cliente_id = :eu");

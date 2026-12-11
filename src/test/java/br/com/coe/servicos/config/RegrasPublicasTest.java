@@ -58,7 +58,7 @@ class RegrasPublicasTest extends BancoIntegracaoTest {
                         "comissao", "0.1000",
                         "prazoLiberacao", "PT12H",
                         "taxaPagaPor", "CLIENTE",
-                        "versaoTermos", "1.0"));
+                        "versaoTermos", "1.0-2026-12-11"));
     }
 
     @Test

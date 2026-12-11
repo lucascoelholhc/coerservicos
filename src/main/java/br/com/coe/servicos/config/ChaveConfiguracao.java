@@ -23,5 +23,7 @@ public enum ChaveConfiguracao {
     TAXA_GATEWAY_PIX,
     TAXA_GATEWAY_CARTAO_PERCENTUAL,
     TAXA_GATEWAY_CARTAO_FIXA,
-    TAXA_GATEWAY_TRANSFERENCIA
+    TAXA_GATEWAY_TRANSFERENCIA,
+    /** Decisão de 10/12: quantos pedidos esperando pagamento um cliente pode ter abertos ao mesmo tempo. */
+    PEDIDOS_ABERTOS_MAXIMO
 }

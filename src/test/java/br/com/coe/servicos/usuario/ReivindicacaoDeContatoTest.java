@@ -73,7 +73,8 @@ class ReivindicacaoDeContatoTest extends IntegracaoTest {
         return mockMvc.perform(post("/api/contas/cliente")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nome\":\"Nova Pessoa\",\"celular\":\"" + celular + "\",\"email\":\"" + email
-                        + "\",\"cep\":\"89010000\",\"senha\":\"" + SENHA + "\",\"versaoTermosAceita\":\"1.0\"" + extra
+                        + "\",\"cep\":\"89010000\",\"senha\":\"" + SENHA
+                        + "\",\"versaoTermosAceita\":\"1.0-2026-12-11\",\"declaroMaiorDeIdade\":true" + extra
                         + "}"));
     }
 

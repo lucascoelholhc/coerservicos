@@ -9,6 +9,8 @@ export interface NovoCliente {
   cep: string;
   senha: string;
   versaoTermosAceita: string;
+  /** Decisão de 10/12: a pessoa declara ter 18 anos ou mais junto com o aceite (a API recusa sem isso). */
+  declaroMaiorDeIdade: true;
   /** RN61: comprovante da prova de posse (só em memória), quando o contato estava em outra conta. */
   comprovanteCelular?: string;
   comprovanteEmail?: string;

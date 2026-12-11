@@ -43,14 +43,19 @@ public class AceiteTermos implements Persistable<UUID> {
     @Column(name = "user_agent")
     private String userAgent;
 
+    /** Decisão de 10/12: a pessoa declarou ter 18 anos ou mais junto com este aceite. */
+    @Column(name = "declarou_maioridade", nullable = false)
+    private boolean declarouMaioridade;
+
     /** Id gerado aqui: sem isso o Spring Data faria um SELECT (merge) antes de cada INSERT. */
     @Transient
     private boolean novo = true;
 
     protected AceiteTermos() {}
 
-    AceiteTermos(UUID usuarioId, String versaoTermos, String ip, String userAgent) {
+    AceiteTermos(UUID usuarioId, String versaoTermos, boolean declarouMaioridade, String ip, String userAgent) {
         this.id = UUID.randomUUID();
+        this.declarouMaioridade = declarouMaioridade;
         this.usuarioId = usuarioId;
         this.versaoTermos = versaoTermos;
         this.ip = normalizarIp(ip);

@@ -292,7 +292,7 @@ class CadastroProfissionalTest extends IntegracaoTest {
         cadastroDe(usuario).etapa("trabalho", """
                 {"profissao":"pedreiro","outras":[]}""").andExpect(status().isOk());
 
-        enviar(usuario, "1.0")
+        enviar(usuario, "1.0-2026-12-11")
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.type").value("urn:coe:erro:cadastro-incompleto"))
                 .andExpect(jsonPath("$.detail").value(containsString("documento")));
@@ -325,7 +325,7 @@ class CadastroProfissionalTest extends IntegracaoTest {
         // o celular saiu da conta depois dos dados (ex.: transferido pela RN61): o envio confere de novo
         jdbc.update("UPDATE usuario SET celular_verificado_em = NULL WHERE id = ?", usuario);
 
-        enviar(usuario, "1.0")
+        enviar(usuario, "1.0-2026-12-11")
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.type").value("urn:coe:erro:celular-nao-confirmado"));
     }
@@ -337,7 +337,7 @@ class CadastroProfissionalTest extends IntegracaoTest {
         CadastroDeTeste cadastro = cadastroDe(usuario);
         cadastro.completo();
 
-        enviar(usuario, "1.0")
+        enviar(usuario, "1.0-2026-12-11")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("em_analise"));
 
@@ -355,7 +355,7 @@ class CadastroProfissionalTest extends IntegracaoTest {
                         {"dias":[6]}""")
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.type").value("urn:coe:erro:cadastro-em-analise"));
-        enviar(usuario, "1.0").andExpect(status().isUnprocessableEntity());
+        enviar(usuario, "1.0-2026-12-11").andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -403,7 +403,7 @@ class CadastroProfissionalTest extends IntegracaoTest {
         UUID usuario = contas.criarConfirmada(Papel.CLIENTE).id();
         CadastroDeTeste cadastro = cadastroDe(usuario);
         cadastro.completo();
-        enviar(usuario, "1.0").andExpect(status().isOk());
+        enviar(usuario, "1.0-2026-12-11").andExpect(status().isOk());
 
         cadastro.etapa("dados", dados(CpfsDeTeste.unico().digitos(), "1990-05-20"))
                 .andExpect(status().isUnprocessableEntity())
@@ -446,7 +446,7 @@ class CadastroProfissionalTest extends IntegracaoTest {
         cadastro.etapa("sobre", """
                         {"frases":["Atendo bem, contato 47 9999"],"texto":"0001 é o final do número do trabalho."}""").andExpect(status().isOk());
 
-        enviar(usuario, "1.0")
+        enviar(usuario, "1.0-2026-12-11")
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.type").value("urn:coe:erro:texto-com-contato"));
     }

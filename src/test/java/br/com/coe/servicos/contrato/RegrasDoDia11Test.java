@@ -35,7 +35,7 @@ class RegrasDoDia11Test extends ExecucaoDeDiariaTeste {
 
     @Override
     protected int quantasDiarias() {
-        return 2;
+        return 3;
     }
 
     @BeforeEach
@@ -78,15 +78,19 @@ class RegrasDoDia11Test extends ExecucaoDeDiariaTeste {
     }
 
     @Test
-    @DisplayName("cancelar com menos de 24 h: 422 cancelamento-fora-do-prazo, nada muda")
+    @DisplayName("cancelar com menos de 24 h, passados os 7 dias do arrependimento: 422 cancelamento-fora-do-prazo")
     void cancelarForaDoPrazo() throws Exception {
-        antesDoDia(Duration.ofHours(24).minusSeconds(1));
+        // a terceira quinta fica a mais de 7 dias do pagamento: só vale a regra das 24 h
+        relogio.fixarEm(dia.plusWeeks(2)
+                .atStartOfDay(FusoDeNegocio.ZONA)
+                .toInstant()
+                .minus(Duration.ofHours(24).minusSeconds(1)));
 
-        cancelar(doCliente(), diarias.get(0))
+        cancelar(doCliente(), diarias.get(2))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.type").value("urn:coe:erro:cancelamento-fora-do-prazo"));
 
-        assertThat(statusDa(diarias.get(0))).isEqualTo("paga");
+        assertThat(statusDa(diarias.get(2))).isEqualTo("paga");
     }
 
     @Test

@@ -303,7 +303,7 @@ class ArquivosDoCadastroTest extends IntegracaoTest {
                         .header("Authorization", bearer(usuario, Papel.CLIENTE))
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
-                                {"versaoTermosAceita":"1.0","aceitoRegraDeContato":true}"""))
+                                {"versaoTermosAceita":"1.0-2026-12-11","aceitoRegraDeContato":true}"""))
                 .andExpect(status().isOk());
 
         cadastro.documento("rg_verso")

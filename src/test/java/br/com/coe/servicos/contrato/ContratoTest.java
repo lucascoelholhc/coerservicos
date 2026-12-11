@@ -280,4 +280,26 @@ class ContratoTest extends IntegracaoTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.type").value("urn:coe:erro:termos-desatualizados"));
     }
+
+    @Test
+    @DisplayName("no máximo 5 pedidos esperando pagamento por cliente: o 6º é 422; vencido o prazo de um, abre outro")
+    void tetoDePedidosAbertos() throws Exception {
+        int teto = configuracao.pedidosAbertosMaximo();
+        List<LocalDate> dias = diasUteis(teto + 2);
+        for (int i = 0; i < teto; i++) {
+            contratar(cliente, pedido(profissional.profissional(), dia(dias.get(i), "inteira"), ""))
+                    .andExpect(status().isCreated());
+        }
+
+        contratar(cliente, pedido(profissional.profissional(), dia(dias.get(teto), "inteira"), ""))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.type").value("urn:coe:erro:pedidos-em-aberto"))
+                .andExpect(jsonPath("$.detail")
+                        .value("Você já tem " + teto + " pedidos esperando pagamento. Pague um deles ou espere"
+                                + " o prazo de pagamento acabar para fazer outro."));
+
+        relogio.avancar(configuracao.parametros().expiracaoPagamento().plusMinutes(1));
+        contratar(cliente, pedido(profissional.profissional(), dia(dias.get(teto + 1), "inteira"), ""))
+                .andExpect(status().isCreated());
+    }
 }

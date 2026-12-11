@@ -125,7 +125,7 @@ class VarreduraDeLogsTest extends IntegracaoTest {
                         post("/api/contas/cliente"),
                         "{\"nome\":\"Varredura\",\"celular\":\"" + celular + "\",\"email\":\"" + endereco
                                 + "\",\"cep\":\"89010000\",\"senha\":\"" + S1 + "\",\"versaoTermosAceita\":\""
-                                + versao + "\"}"),
+                                + versao + "\",\"declaroMaiorDeIdade\":true}"),
                 201);
         token(endereco);
 

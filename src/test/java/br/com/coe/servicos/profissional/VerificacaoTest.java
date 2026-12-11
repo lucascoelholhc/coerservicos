@@ -77,7 +77,7 @@ class VerificacaoTest extends IntegracaoTest {
                 .header("Authorization", bearer(usuario, Papel.CLIENTE))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"versaoTermosAceita":"1.0","aceitoRegraDeContato":true}"""));
+                        {"versaoTermosAceita":"1.0-2026-12-11","aceitoRegraDeContato":true}"""));
     }
 
     private UUID admin() {

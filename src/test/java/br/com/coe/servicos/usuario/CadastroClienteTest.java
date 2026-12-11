@@ -54,7 +54,7 @@ class CadastroClienteTest extends IntegracaoTest {
 
     private static String corpo(String nome, String celular, String email, String cep, String senha, String versao) {
         return """
-                {"nome":"%s","celular":"%s","email":"%s","cep":"%s","senha":"%s","versaoTermosAceita":"%s"}""".formatted(nome, celular, email, cep, senha, versao);
+                {"nome":"%s","celular":"%s","email":"%s","cep":"%s","senha":"%s","versaoTermosAceita":"%s","declaroMaiorDeIdade":true}""".formatted(nome, celular, email, cep, senha, versao);
     }
 
     private ResultActions cadastrar(String json) throws Exception {
@@ -65,7 +65,7 @@ class CadastroClienteTest extends IntegracaoTest {
     }
 
     private ResultActions cadastrar(Contato contato) throws Exception {
-        return cadastrar(corpo("Ana Silva", contato.celular(), contato.email(), "89010-000", SENHA, "1.0"));
+        return cadastrar(corpo("Ana Silva", contato.celular(), contato.email(), "89010-000", SENHA, "1.0-2026-12-11"));
     }
 
     @Test
@@ -81,7 +81,7 @@ class CadastroClienteTest extends IntegracaoTest {
                         "  " + contato.email().toUpperCase() + " ",
                         "89010-000",
                         SENHA,
-                        "1.0"))
+                        "1.0-2026-12-11"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nome").value("Ana Silva"))
                 .andExpect(jsonPath("$.id").isNotEmpty())
@@ -105,8 +105,13 @@ class CadastroClienteTest extends IntegracaoTest {
         assertThat(jdbc.queryForList("SELECT papel FROM usuario_papel WHERE usuario_id = ?", String.class, id))
                 .containsExactly("CLIENTE");
         Map<String, Object> aceite = jdbc.queryForMap(
-                "SELECT versao_termos, host(ip) AS ip, user_agent FROM aceite_termos WHERE usuario_id = ?", id);
-        assertThat(aceite).containsEntry("versao_termos", "1.0").containsEntry("user_agent", "Teste/1.0");
+                "SELECT versao_termos, host(ip) AS ip, user_agent, declarou_maioridade FROM aceite_termos"
+                        + " WHERE usuario_id = ?",
+                id);
+        assertThat(aceite)
+                .containsEntry("versao_termos", "1.0-2026-12-11")
+                .containsEntry("user_agent", "Teste/1.0")
+                .containsEntry("declarou_maioridade", true);
         assertThat(aceite.get("ip")).isEqualTo("127.0.0.1");
     }
 
@@ -122,7 +127,7 @@ class CadastroClienteTest extends IntegracaoTest {
             })
     void campoInvalido(String campo, String nome, String celular, String email, String cep, String senha)
             throws Exception {
-        cadastrar(corpo(nome, celular, email, cep, senha, "1.0"))
+        cadastrar(corpo(nome, celular, email, cep, senha, "1.0-2026-12-11"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType("application/problem+json"))
                 .andExpect(jsonPath("$.type").value("urn:coe:erro:validacao"))
@@ -154,6 +159,24 @@ class CadastroClienteTest extends IntegracaoTest {
     }
 
     @Test
+    @DisplayName("400: sem declarar 18 anos ou mais, a conta não é criada (decisão de 10/12)")
+    void semDeclararMaioridade() throws Exception {
+        Contato contato = novoContato();
+        String semDeclaracao = corpo(
+                        "Ana Silva", contato.celular(), contato.email(), "89010000", SENHA, "1.0-2026-12-11")
+                .replace(",\"declaroMaiorDeIdade\":true", ",\"declaroMaiorDeIdade\":false");
+
+        cadastrar(semDeclaracao)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[0].campo").value("declaroMaiorDeIdade"))
+                .andExpect(jsonPath("$.campos[0].mensagem").value("Para criar a conta é preciso ter 18 anos ou mais."));
+
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM usuario WHERE celular = ?", Integer.class, contato.celular()))
+                .isZero();
+    }
+
+    @Test
     @DisplayName("422: versão dos termos diferente da vigente")
     void versaoDosTermosErrada() throws Exception {
         Contato contato = novoContato();
@@ -173,7 +196,7 @@ class CadastroClienteTest extends IntegracaoTest {
     @DisplayName("mass assignment: campo que não existe no pedido é recusado e nada é gravado")
     void massAssignment(String campo, String valor) throws Exception {
         Contato contato = novoContato();
-        String json = corpo("Ana Silva", contato.celular(), contato.email(), "89010000", SENHA, "1.0")
+        String json = corpo("Ana Silva", contato.celular(), contato.email(), "89010000", SENHA, "1.0-2026-12-11")
                 .replace("}", ",\"" + campo + "\":" + valor + "}");
 
         cadastrar(json).andExpect(status().isBadRequest());
@@ -235,7 +258,7 @@ class CadastroClienteTest extends IntegracaoTest {
         String comPais = "+55 (" + contato.celular().substring(0, 2) + ") "
                 + contato.celular().substring(2, 7) + "-" + contato.celular().substring(7);
 
-        cadastrar(corpo("Ana Silva", comPais, contato.email(), "89010000", SENHA, "1.0"))
+        cadastrar(corpo("Ana Silva", comPais, contato.email(), "89010000", SENHA, "1.0-2026-12-11"))
                 .andExpect(status().isCreated());
 
         assertThat(jdbc.queryForObject(
@@ -263,11 +286,23 @@ class CadastroClienteTest extends IntegracaoTest {
     @DisplayName("nenhum log tem senha, celular, e-mail ou CEP, nem no caminho de erro")
     void logsSemDadoPessoal(CapturedOutput saida) throws Exception {
         Contato contato = novoContato();
-        cadastrar(corpo("Ana Silva", contato.celular(), contato.email(), "88888888", "Pinheiro-Verde-77", "1.0"))
+        cadastrar(corpo(
+                        "Ana Silva",
+                        contato.celular(),
+                        contato.email(),
+                        "88888888",
+                        "Pinheiro-Verde-77",
+                        "1.0-2026-12-11"))
                 .andExpect(status().isCreated());
-        cadastrar(corpo("Ana Silva", contato.celular(), contato.email(), "88888888", "Pinheiro-Verde-77", "1.0"))
+        cadastrar(corpo(
+                        "Ana Silva",
+                        contato.celular(),
+                        contato.email(),
+                        "88888888",
+                        "Pinheiro-Verde-77",
+                        "1.0-2026-12-11"))
                 .andExpect(status().isConflict());
-        cadastrar(corpo("A", contato.celular(), contato.email(), "88888888", "Pinheiro-Verde-77", "1.0"))
+        cadastrar(corpo("A", contato.celular(), contato.email(), "88888888", "Pinheiro-Verde-77", "1.0-2026-12-11"))
                 .andExpect(status().isBadRequest());
 
         assertThat(saida.getAll())

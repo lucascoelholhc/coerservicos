@@ -33,6 +33,14 @@ describe('Moldura', () => {
     await semViolacoes(container);
   });
 
+  it('rodapé com os termos de uso e a política de privacidade', () => {
+    abrirEm('/');
+    const rodape = screen.getByRole('navigation', { name: 'Rodapé' });
+
+    expect(within(rodape).getByRole('link', { name: 'Termos de uso' })).toHaveAttribute('href', '/termos');
+    expect(within(rodape).getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacidade');
+  });
+
   it('"Pular para o conteúdo" é o primeiro item do teclado e leva ao <main>', async () => {
     abrirEm('/');
     const pular = screen.getByRole('link', { name: 'Pular para o conteúdo' });

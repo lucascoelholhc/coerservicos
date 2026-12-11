@@ -33,7 +33,7 @@ class CadastroClienteAtomicidadeTest extends IntegracaoTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome":"Ana Silva","celular":"47900000951","email":"atomico951@teste.coe.local",\
-                                "cep":"89010000","senha":"Casa-Azul-2026","versaoTermosAceita":"1.0"}"""))
+                                "cep":"89010000","senha":"Casa-Azul-2026","versaoTermosAceita":"1.0-2026-12-11","declaroMaiorDeIdade":true}"""))
                 .andExpect(status().isInternalServerError());
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM usuario WHERE celular = '47900000951'", Integer.class))

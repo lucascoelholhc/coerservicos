@@ -58,7 +58,8 @@ public class ConfiguracaoNegocio {
             int sobreMinimoCaracteres,
             int faltasAlerta,
             Duration faltasJanela,
-            TaxasDoGateway taxasDoGateway) {}
+            TaxasDoGateway taxasDoGateway,
+            int pedidosAbertosMaximo) {}
 
     /**
      * RN34d: o que o gateway cobra da COE (despesa da COE no livro-caixa, nunca descontada do profissional). Zero
@@ -176,6 +177,11 @@ public class ConfiguracaoNegocio {
         return parametros().faltasAlerta();
     }
 
+    /** Decisão de 10/12: pedidos esperando pagamento que um cliente pode ter abertos ao mesmo tempo. */
+    public int pedidosAbertosMaximo() {
+        return parametros().pedidosAbertosMaximo();
+    }
+
     /** RN44d: a janela para contar as faltas. */
     public Duration faltasJanela() {
         return parametros().faltasJanela();
@@ -230,7 +236,8 @@ public class ConfiguracaoNegocio {
                                 ChaveConfiguracao.TAXA_GATEWAY_CARTAO_PERCENTUAL,
                                 ConfiguracaoNegocio::taxaPercentual),
                         ler(brutos, ChaveConfiguracao.TAXA_GATEWAY_CARTAO_FIXA, ConfiguracaoNegocio::taxaEmReais),
-                        ler(brutos, ChaveConfiguracao.TAXA_GATEWAY_TRANSFERENCIA, ConfiguracaoNegocio::taxaEmReais)));
+                        ler(brutos, ChaveConfiguracao.TAXA_GATEWAY_TRANSFERENCIA, ConfiguracaoNegocio::taxaEmReais)),
+                ler(brutos, ChaveConfiguracao.PEDIDOS_ABERTOS_MAXIMO, texto -> ate(texto, 50)));
     }
 
     /** Comissão até o teto de 30% (RN31); o banco tem o mesmo CHECK (V12). */

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import { SECOES_DO_INICIO } from '../caminhos';
+import { CAMINHOS, SECOES_DO_INICIO } from '../caminhos';
 import { Simbolo } from '../componentes/Logo/Logo';
 import estilos from './Rodape.module.css';
 
@@ -22,6 +22,12 @@ export function Rodape() {
             </li>
             <li>
               <Link to={SECOES_DO_INICIO.paraProfissionais}>Para profissionais</Link>
+            </li>
+            <li>
+              <Link to={CAMINHOS.termos}>Termos de uso</Link>
+            </li>
+            <li>
+              <Link to={CAMINHOS.privacidade}>Privacidade</Link>
             </li>
           </ul>
         </nav>

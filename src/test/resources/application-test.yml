@@ -18,6 +18,9 @@ coe:
   gateway:
     # Token do webhook do gateway falso SÓ para testes (não é segredo)
     token-webhook: token-de-teste-do-webhook-do-gateway
+  expurgo:
+    # o expurgo LGPD não roda sozinho nos testes; o ExpurgoLgpdTest chama executar()
+    cron: "-"
   contrato:
     # o job de expiração não roda sozinho nos testes (o relógio é compartilhado); o teste chama executar()
     expiracao: 24h

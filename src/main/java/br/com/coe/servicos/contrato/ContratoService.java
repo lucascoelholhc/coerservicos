@@ -87,6 +87,7 @@ class ContratoService {
             throw new RegraDeNegocioException(
                     "termos-desatualizados", "Os termos de uso mudaram. Leia e aceite a versão atual.");
         }
+        exigirVagaParaPedido(eu, parametros.pedidosAbertosMaximo());
         Perfil perfil = perfil(pedido.profissionalId());
         if (perfil.usuario().equals(eu)) {
             throw new RegraDeNegocioException("contrato-proprio", "Você não pode contratar você mesmo.");
@@ -351,6 +352,24 @@ class ContratoService {
             throw new AcaoProibidaException(
                     "conta-em-analise",
                     "Sua conta está em análise pela equipe COE. Enquanto isso, não dá para contratar.");
+        }
+    }
+
+    /**
+     * Decisão de 10/12: no máximo N pedidos esperando pagamento por cliente. Conta só os que ainda podem ser pagos (o
+     * prazo de pagamento não acabou); a trava da conta, tomada antes, faz dois pedidos ao mesmo tempo contarem em fila.
+     */
+    private void exigirVagaParaPedido(UUID eu, int maximo) {
+        Integer abertos =
+                jdbc.queryForObject("""
+                SELECT count(*) FROM contrato
+                 WHERE cliente_id = :eu AND status = 'aguardando_pagamento' AND pagamento_expira_em > :agora
+                """, new MapSqlParameterSource("eu", eu).addValue("agora", agora()), Integer.class);
+        if (abertos != null && abertos >= maximo) {
+            throw new RegraDeNegocioException(
+                    "pedidos-em-aberto",
+                    "Você já tem " + maximo + " pedidos esperando pagamento. Pague um deles ou espere o prazo de"
+                            + " pagamento acabar para fazer outro.");
         }
     }
 

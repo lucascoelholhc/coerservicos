@@ -17,6 +17,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: { '/api': 'http://localhost:8081' },
+    // os termos e a política vêm de docs/legal (fonte única); só essa pasta de fora do front é liberada
+    fs: { allow: ['.', '../docs/legal'] },
   },
   preview: {
     port: 4173,

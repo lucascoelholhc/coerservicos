@@ -377,10 +377,12 @@ class SenhaTest extends IntegracaoTest {
     }
 
     private ResultActions cadastrar(String celular, String endereco) throws Exception {
-        return mockMvc.perform(post("/api/contas/cliente")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"nome\":\"Pessoa Nova\",\"celular\":\"" + celular + "\",\"email\":\"" + endereco
-                        + "\",\"cep\":\"89010000\",\"senha\":\"Casa-Azul-2026\",\"versaoTermosAceita\":\"1.0\"}"));
+        return mockMvc.perform(
+                post("/api/contas/cliente")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"nome\":\"Pessoa Nova\",\"celular\":\"" + celular + "\",\"email\":\"" + endereco
+                                        + "\",\"cep\":\"89010000\",\"senha\":\"Casa-Azul-2026\",\"versaoTermosAceita\":\"1.0-2026-12-11\",\"declaroMaiorDeIdade\":true}"));
     }
 
     @Test

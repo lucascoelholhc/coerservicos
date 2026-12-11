@@ -30,7 +30,7 @@ import { ConfirmarEmail } from './paginas/links/ConfirmarEmail';
 import { ProvarEmail } from './paginas/links/ProvarEmail';
 import { EsqueciSenha } from './paginas/senha/EsqueciSenha';
 import { RedefinirSenha } from './paginas/senha/RedefinirSenha';
-import { Privacidade, Termos } from './paginas/termos/Rascunhos';
+import { Privacidade, Termos } from './paginas/termos/Legais';
 import { Inicio } from './paginas/inicio/Inicio';
 import { Agenda } from './paginas/profissional/Agenda';
 import { ContratoDoProfissional } from './paginas/profissional/ContratoDoProfissional';

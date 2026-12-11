@@ -44,9 +44,9 @@ function corpoDosComprovantes(comprovantes: Comprovantes) {
   return { comprovanteCelular: comprovantes.celular, comprovanteEmail: comprovantes.email };
 }
 
-/** Como a API chama cada campo (o aceite dos termos vem como versaoTermosAceita). */
+/** Como a API chama cada campo (o aceite vem como versaoTermosAceita e a declaração dos 18 anos junto). */
 function campoDaApi(nome: string): Campo | undefined {
-  if (nome === 'versaoTermosAceita') {
+  if (nome === 'versaoTermosAceita' || nome === 'declaroMaiorDeIdade') {
     return 'aceite';
   }
   return (ORDEM as readonly string[]).includes(nome) ? (nome as Campo) : undefined;
@@ -132,7 +132,7 @@ export function FormularioDoCliente({ emailFixo, comprovanteEmail, destino = CAM
       avisos.senha = 'A senha precisa ter pelo menos 8 caracteres.';
     }
     if (!aceite) {
-      avisos.aceite = 'Para criar a conta, aceite os termos de uso e a política de privacidade.';
+      avisos.aceite = 'Para criar a conta, confirme que tem 18 anos ou mais e aceite os termos de uso e a política de privacidade.';
     }
     return avisos;
   }
@@ -162,7 +162,12 @@ export function FormularioDoCliente({ emailFixo, comprovanteEmail, destino = CAM
     setConflito(null);
     setErroGeral(null);
     try {
-      await criarCliente({ ...valores, versaoTermosAceita: regras.dados.versaoTermos, ...corpoDosComprovantes(provas) });
+      await criarCliente({
+        ...valores,
+        versaoTermosAceita: regras.dados.versaoTermos,
+        declaroMaiorDeIdade: true,
+        ...corpoDosComprovantes(provas),
+      });
     } catch (falha) {
       tratarErroDoCadastro(falha instanceof ErroDaApi ? falha : new ErroDaApi('servidor'), provas);
       emEnvio.current = false;
@@ -292,7 +297,7 @@ export function FormularioDoCliente({ emailFixo, comprovanteEmail, destino = CAM
             aria-describedby={erros.aceite ? `${idDoAceite}-erro` : undefined}
           />
           <label htmlFor={idDoAceite}>
-            Li e aceito os <Link to={CAMINHOS.termos}>termos de uso</Link> e a{' '}
+            Tenho 18 anos ou mais. Li e aceito os <Link to={CAMINHOS.termos}>termos de uso</Link> e a{' '}
             <Link to={CAMINHOS.privacidade}>política de privacidade</Link>, inclusive a regra de só trocar contato depois
             de contratar.
           </label>

@@ -77,7 +77,8 @@ public class CadastroClienteService {
                 email,
                 codificadorDeSenha.encode(pedido.senha()),
                 Contato.normalizarCep(pedido.cep()));
-        AceiteTermos aceite = new AceiteTermos(usuario.getId(), versaoVigente, ip, userAgent);
+        AceiteTermos aceite = new AceiteTermos(
+                usuario.getId(), versaoVigente, Boolean.TRUE.equals(pedido.declaroMaiorDeIdade()), ip, userAgent);
         try {
             transacao.executeWithoutResult(status -> {
                 reivindicacao.travarContatos(celular, email);

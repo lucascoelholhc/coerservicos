@@ -105,6 +105,7 @@ describe('/criar-conta/cliente', () => {
       'A senha precisa ter pelo menos 8 caracteres. Use pelo menos 8 caracteres. Não use seu celular nem seu e-mail.',
     );
     expect(screen.getByRole('checkbox', { name: /Li e aceito/ })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('checkbox', { name: /^Tenho 18 anos ou mais\. Li e aceito os termos de uso/ })).toBeInTheDocument();
     expect(pedidos.some((pedido) => pedido.url === '/api/contas/cliente')).toBe(false);
   });
 
@@ -127,6 +128,7 @@ describe('/criar-conta/cliente', () => {
       cep: '89010000',
       senha: 'Casa-Azul-2026',
       versaoTermosAceita: '1.0',
+      declaroMaiorDeIdade: true,
     });
     const login = pedidos.find((pedido) => pedido.url === '/api/auth/entrar');
     expect(JSON.parse(login?.corpo ?? '{}')).toEqual({ login: '47900000001', senha: 'Casa-Azul-2026' });

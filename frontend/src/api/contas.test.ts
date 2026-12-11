@@ -15,6 +15,7 @@ describe('contas', () => {
       cep: '89010000',
       senha: 'Casa-Azul-2026',
       versaoTermosAceita: '1.0',
+      declaroMaiorDeIdade: true as const,
     };
 
     await expect(criarCliente(dados)).resolves.toEqual({ id: 'u1', nome: 'Ana Souza' });
