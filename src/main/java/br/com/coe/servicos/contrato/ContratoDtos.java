@@ -66,7 +66,8 @@ final class ContratoDtos {
             Dinheiro valor,
             Instant autoLiberaEm,
             @JsonInclude(JsonInclude.Include.NON_NULL) UUID disputaId,
-            @JsonInclude(JsonInclude.Include.NON_NULL) Instant cancelavelAte) {}
+            @JsonInclude(JsonInclude.Include.NON_NULL) Instant cancelavelAte,
+            boolean podeReclamar) {}
 
     /** O profissional do contrato: nome em "Primeiro S." (o completo sai em {@code contato}, depois do pagamento). */
     record ProfissionalDoContrato(UUID id, String nome, String profissao) {}

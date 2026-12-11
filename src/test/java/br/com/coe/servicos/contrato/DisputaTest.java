@@ -356,6 +356,15 @@ class DisputaTest extends ExecucaoDeDiariaTeste {
     }
 
     @Test
+    void podeReclamarSoNoDiaOuDepoisESoParaOCliente() throws Exception {
+        mockMvc.perform(get("/api/contratos/" + contrato).header("Authorization", doCliente()))
+                .andExpect(jsonPath("$.dias[0].podeReclamar").value(true))
+                .andExpect(jsonPath("$.dias[1].podeReclamar").value(false));
+        mockMvc.perform(get("/api/contratos/" + contrato).header("Authorization", doProfissional()))
+                .andExpect(jsonPath("$.dias[0].podeReclamar").value(false));
+    }
+
+    @Test
     void contratoMostraADisputaDoDiaECancelavelAteSoAoCliente() throws Exception {
         UUID disputa = abrirDisputa(diarias.get(0), "qualidade");
 
@@ -363,6 +372,8 @@ class DisputaTest extends ExecucaoDeDiariaTeste {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dias[0].disputaId").value(disputa.toString()))
                 .andExpect(jsonPath("$.dias[0].cancelavelAte").doesNotExist())
+                .andExpect(jsonPath("$.dias[0].podeReclamar").value(false))
+                .andExpect(jsonPath("$.dias[1].podeReclamar").value(false))
                 .andExpect(jsonPath("$.dias[2].cancelavelAte").exists());
         mockMvc.perform(get("/api/contratos/" + contrato).header("Authorization", doProfissional()))
                 .andExpect(status().isOk())

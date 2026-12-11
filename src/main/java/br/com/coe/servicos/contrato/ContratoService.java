@@ -61,6 +61,9 @@ class ContratoService {
     private final JsonMapper json;
     private final Clock clock;
 
+    /** Estados em que o cliente ainda pode reclamar do dia (RN41). */
+    private static final java.util.Set<String> RECLAMAVEIS = java.util.Set.of("paga", "andamento", "aguardando");
+
     ContratoService(
             NamedParameterJdbcTemplate jdbc,
             UsuarioAutenticado usuario,
@@ -445,7 +448,12 @@ class ContratoService {
                     new Dinheiro(linha.getBigDecimal("valor")),
                     "aguardando".equals(status) ? instante(linha.getTimestamp("auto_libera_em")) : null,
                     linha.getObject("disputa_id", UUID.class),
-                    cancelavelAte != null && !agora.isAfter(cancelavelAte) ? cancelavelAte : null);
+                    cancelavelAte != null && !agora.isAfter(cancelavelAte) ? cancelavelAte : null,
+                    // RN41: o cliente reclama a partir do dia da diária, antes de ela ser liberada
+                    souCliente
+                            && RECLAMAVEIS.contains(status)
+                            && !data.isAfter(FusoDeNegocio.hoje(clock))
+                            && linha.getObject("disputa_id", UUID.class) == null);
         });
         List<String> servicos = jdbc.queryForList("""
                 SELECT s.nome FROM contrato_servico cs JOIN servico s ON s.id = cs.servico_id
