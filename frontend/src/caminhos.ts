@@ -8,6 +8,10 @@ export const CAMINHOS = {
   criarContaCliente: '/criar-conta/cliente',
   criarContaProfissional: '/criar-conta/profissional',
   cadastro: '/cadastro',
+  admin: '/admin',
+  adminReclamacoes: '/admin/reclamacoes',
+  adminProfissionais: '/admin/profissionais',
+  adminContas: '/admin/contas',
   adminVerificacao: '/admin/verificacao',
   adminFinanceiro: '/admin/financeiro',
   adminFotos: '/admin/fotos',
@@ -65,6 +69,11 @@ export function caminhoDaBusca(filtros: { profissao?: string; cidade?: string })
   }
   const texto = consulta.toString();
   return texto === '' ? CAMINHOS.busca : `${CAMINHOS.busca}?${texto}`;
+}
+
+/** Uma reclamação vista e decidida pela equipe. */
+export function caminhoDaReclamacaoDaEquipe(id: string): string {
+  return `${CAMINHOS.adminReclamacoes}/${encodeURIComponent(id)}`;
 }
 
 /** Detalhe de um cadastro na verificação do admin. */
